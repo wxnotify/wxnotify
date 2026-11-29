@@ -213,3 +213,26 @@ test('the message helper text explains links and the name for new subscribers on
         ->fillForm(['scope' => 'new_subscribers'])
         ->assertSee($helperText);
 });
+
+test('the card view stays outside every path the dashboard theme scans', function () {
+    $themeDirectory = resource_path('css/filament/dashboard');
+    preg_match_all('/@source\s+[\'"]([^\'"]+)[\'"]/', file_get_contents($themeDirectory.'/theme.css'), $matches);
+
+    $view = (new ReflectionClass(AnnouncementsWidget::class))->getDefaultProperties()['view'];
+    $viewPath = view()->getFinder()->find($view);
+
+    $scannedBy = array_values(array_filter($matches[1], function (string $source) use ($themeDirectory, $viewPath): bool {
+        $path = $themeDirectory.'/'.$source;
+
+        do {
+            $path = preg_replace('#/(?!\.\./)[^/]+/\.\./#', '/', $path, 1, $collapsed);
+        } while ($collapsed > 0);
+
+        $pattern = strtr(preg_quote($path, '#'), ['/\*\*/' => '/(?:.*/)?', '\*\*' => '.*', '\*' => '[^/]*']);
+
+        return preg_match('#^'.$pattern.'(?:/.*)?$#', $viewPath) === 1;
+    }));
+
+    expect($matches[1])->not->toBeEmpty()
+        ->and($scannedBy)->toBe([]);
+});

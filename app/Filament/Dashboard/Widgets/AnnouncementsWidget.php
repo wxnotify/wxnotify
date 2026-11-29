@@ -17,7 +17,7 @@ use Marcelodelgado\Announcements\Filament\Widgets\AnnouncementsWidget as VendorA
  */
 class AnnouncementsWidget extends VendorAnnouncementsWidget
 {
-    protected string $view = 'filament.dashboard.widgets.announcements';
+    protected string $view = 'filament.widgets.announcements';
 
     /**
      * @return Collection<int, Announcement>

@@ -1,3 +1,9 @@
+{{--
+    This view must stay outside every @source folder of the dashboard theme
+    (resources/css/filament/dashboard/theme.css). It is a copy of the package
+    view, whose classes are not compiled; scanning it would compile them and
+    change how every announcement card looks.
+--}}
 @php
     use Marcelodelgado\Announcements\Enums\AnnouncementType;
 
