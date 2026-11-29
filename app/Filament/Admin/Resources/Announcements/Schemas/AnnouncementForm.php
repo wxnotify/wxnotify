@@ -4,6 +4,7 @@ namespace App\Filament\Admin\Resources\Announcements\Schemas;
 
 use App\Enums\AnnouncementScope;
 use App\Enums\Tier;
+use App\Models\Announcement;
 use App\Models\User;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\DateTimePicker;
@@ -48,8 +49,8 @@ class AnnouncementForm
                             ->required()
                             ->live()
                             ->default(AnnouncementScope::AllSubscribers)
-                            ->helperText(fn (Get $get): string => $get('scope') === AnnouncementScope::NewSubscribers->value
-                                ? 'Only people whose accounts were created after this announcement see it.'
+                            ->helperText(fn (Get $get, ?Announcement $record): string => $get('scope') === AnnouncementScope::NewSubscribers->value
+                                ? self::newSubscribersHelp($record)
                                 : 'Who sees this announcement.'),
                         CheckboxList::make('tiers')
                             ->options(collect(Tier::cases())->mapWithKeys(fn (Tier $tier) => [$tier->value => ucfirst($tier->value)]))
@@ -80,5 +81,18 @@ class AnnouncementForm
                             ->helperText('Leave blank to never expire.'),
                     ]),
             ]);
+    }
+
+    /**
+     * The audience's cutoff is the announcement's own creation time, which on an older announcement
+     * switched to this audience is well in the past, so a saved one names the date (in UTC, like the table).
+     */
+    private static function newSubscribersHelp(?Announcement $record): string
+    {
+        if ($record?->created_at === null) {
+            return 'Only people whose accounts are created after you add this announcement see it.';
+        }
+
+        return "Only accounts created on or after {$record->created_at->format('M j, Y H:i:s T')}, when this announcement was created, see it.";
     }
 }

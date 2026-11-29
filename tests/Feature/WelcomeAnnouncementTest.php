@@ -2,6 +2,7 @@
 
 use App\Enums\AnnouncementScope;
 use App\Filament\Admin\Resources\Announcements\Pages\CreateAnnouncement;
+use App\Filament\Admin\Resources\Announcements\Pages\EditAnnouncement;
 use App\Filament\Admin\Resources\Announcements\Pages\ListAnnouncements;
 use App\Filament\Dashboard\Pages\ConnectChannel;
 use App\Filament\Dashboard\Resources\AlertRules\AlertRuleResource;
@@ -125,8 +126,19 @@ test('the audience helper text explains who sees a new subscribers announcement'
     livewire(CreateAnnouncement::class)
         ->assertSee('Who sees this announcement.')
         ->fillForm(['scope' => 'new_subscribers'])
-        ->assertSee('Only people whose accounts were created after this announcement see it.')
+        ->assertSee('Only people whose accounts are created after you add this announcement see it.')
         ->assertDontSee('Who sees this announcement.');
+});
+
+test('the audience helper text names the cutoff date when an older announcement is switched to new subscribers', function () {
+    $announcement = welcomeAnnouncement(['scope' => 'all_subscribers']);
+    $announcement->forceFill(['created_at' => '2026-03-05 14:09:30'])->saveQuietly();
+    Filament::setCurrentPanel('admin');
+    $this->actingAs(User::factory()->create(['is_staff' => true]));
+
+    livewire(EditAnnouncement::class, ['record' => $announcement->id])
+        ->fillForm(['scope' => 'new_subscribers'])
+        ->assertSee('Only accounts created on or after Mar 5, 2026 14:09:30 UTC, when this announcement was created, see it.');
 });
 
 test('the announcements table lists a new subscribers announcement', function () {
