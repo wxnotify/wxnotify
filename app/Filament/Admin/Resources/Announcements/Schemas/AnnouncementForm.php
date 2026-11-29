@@ -45,7 +45,9 @@ class AnnouncementForm
                             ->required()
                             ->live()
                             ->default(AnnouncementScope::AllSubscribers)
-                            ->helperText('Who sees this announcement.'),
+                            ->helperText(fn (Get $get): string => $get('scope') === AnnouncementScope::NewSubscribers->value
+                                ? 'Only people whose accounts were created after this announcement see it.'
+                                : 'Who sees this announcement.'),
                         CheckboxList::make('tiers')
                             ->options(collect(Tier::cases())->mapWithKeys(fn (Tier $tier) => [$tier->value => ucfirst($tier->value)]))
                             ->visible(fn (Get $get): bool => User::hasTiers() && $get('scope') === AnnouncementScope::SpecificTiers->value)

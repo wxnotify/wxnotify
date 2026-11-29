@@ -48,6 +48,12 @@ class Announcement extends VendorAnnouncement
     {
         return $query->where(function (Builder $query) use ($user) {
             $query->where('scope', AnnouncementScope::AllSubscribers)
+                ->orWhere(fn (Builder $q) => $q->where('scope', AnnouncementScope::NewSubscribers)
+                    ->when(
+                        $user->created_at,
+                        fn (Builder $q) => $q->where('created_at', '<=', $user->created_at),
+                        fn (Builder $q) => $q->whereRaw('1 = 0'),
+                    ))
                 ->orWhere(fn (Builder $q) => $q->where('scope', AnnouncementScope::SpecificTiers)
                     ->when(User::hasTiers(), fn (Builder $q) => $q->whereJsonContains('tiers', $user->tier()->value)))
                 ->orWhere(fn (Builder $q) => $q->where('scope', AnnouncementScope::SpecificUsers)

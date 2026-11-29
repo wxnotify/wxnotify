@@ -39,7 +39,8 @@ class AnnouncementsTable
                     ->label('Audience')
                     ->badge()
                     ->formatStateUsing(fn (AnnouncementScope $state, Announcement $record): string => match ($state) {
-                        AnnouncementScope::AllSubscribers => $state->label(),
+                        AnnouncementScope::AllSubscribers,
+                        AnnouncementScope::NewSubscribers => $state->label(),
                         AnnouncementScope::SpecificTiers => ! User::hasTiers()
                             ? 'Specific tiers (shown to everyone when self-hosted)'
                             : collect($record->tiers)->map(fn (string $tier) => ucfirst($tier))->implode(', '),
