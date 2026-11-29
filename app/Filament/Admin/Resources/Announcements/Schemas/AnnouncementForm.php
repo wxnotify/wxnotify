@@ -35,7 +35,10 @@ class AnnouncementForm
                     ]),
                 Textarea::make('body')
                     ->required()
-                    ->rows(4),
+                    ->rows(4)
+                    ->helperText(fn (Get $get): ?string => $get('scope') === AnnouncementScope::NewSubscribers->value
+                        ? "Supports Markdown links, such as [Add a location](/dashboard/locations/create). {name} in the title or message becomes the person's name."
+                        : null),
                 Grid::make(2)
                     ->schema([
                         Select::make('scope')

@@ -25,7 +25,7 @@ Before planning or editing, find the row whose globs match the file's path and r
 | resources/js/echo.js | .ai/rules/js.md |
 | app/Filament/Dashboard/Pages/LiveWeather/**, app/Filament/Dashboard/Pages/LiveWeather/Products.php, app/Filament/Dashboard/Pages/LiveWeather/Map.php | .ai/rules/live-weather.md |
 | app/Actions/Map/** | .ai/rules/map.md |
-| app/Models/**, app/Models/Product.php, app/Models/ActiveWwa.php, app/Models/OutlookReportRun.php | .ai/rules/models.md |
+| app/Models/**, app/Models/Product.php, app/Models/ActiveWwa.php, app/Models/OutlookReportRun.php, app/Models/Announcement.php | .ai/rules/models.md |
 | docker/nwws/** | .ai/rules/nwws.md |
 | resources/views/filament/dashboard/pages/live-weather/**, resources/views/filament/dashboard/pages/live-weather/products.blade.php, resources/views/filament/dashboard/pages/live-weather/map-recenter.blade.php, resources/views/filament/dashboard/pages/live-weather/map-places.blade.php, resources/views/filament/dashboard/pages/live-weather/map-layers.blade.php | .ai/rules/pages-live-weather.md |
 | app/Filament/Admin/Pages/** | .ai/rules/pages.md |

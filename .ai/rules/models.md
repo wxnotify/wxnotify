@@ -4,6 +4,7 @@ paths:
   - app/Models/Product.php
   - app/Models/ActiveWwa.php
   - app/Models/OutlookReportRun.php
+  - app/Models/Announcement.php
 ---
 
 # Models
@@ -56,3 +57,6 @@ The per-tier alert-rule limit (User::alertRuleLimit(), settings free_alerts/plus
 
 ## Self-hosted mode has no tiers: User::tier() is Pro and every limit is null
 When WXNOTIFY_MODE=selfhost, User::hasTiers() is false: tier() returns Tier::Pro whatever tier_override says, and locationLimit(), phoneLocationLimit(), alertRuleLimit(), traccarServerLimit() and traccarDeviceLimitPerServer() return null (unlimited). Cloud mode is untouched. A new plan limit must return null when ! User::hasTiers() and treat null as "no limit" in every caller; a new Free-only feature must gate on tier() (never on tier_override or Tier::Free directly) so self-hosters get it for free. Stored tier overrides and TierThresholdSettings values are never modified by self-hosting; the admin hides the tier controls instead. lightning_min_radius_miles is a detection-accuracy floor, not a tier limit, and stays enforced and editable in both modes.
+
+## New subscribers announcements: replace {name} only after Markdown conversion
+User names are subscriber input. bodyHtmlFor() converts the unchanged body (HTML stripped, no unsafe links), then replaces {name} with e($user->name), so a name is never parsed as Markdown or used as a link target; never reverse this. The app's resources/views/filament/dashboard/widgets/announcements.blade.php is a copy of the package's widget view: compare the two after a package upgrade.

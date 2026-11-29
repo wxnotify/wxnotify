@@ -133,3 +133,83 @@ test('the announcements table lists a new subscribers announcement', function ()
     livewire(ListAnnouncements::class)
         ->assertTableColumnFormattedStateSet('scope', 'New subscribers', $announcement);
 });
+
+function actAsNewcomerTo(Announcement $announcement, array $attributes = []): void
+{
+    test()->actingAs(User::factory()->create([
+        'created_at' => $announcement->created_at->addMinute(),
+        ...$attributes,
+    ]));
+}
+
+test('the welcome greets the user by name', function () {
+    actAsNewcomerTo(welcomeAnnouncement(['title' => 'Welcome, {name}!', 'body' => 'Hi {name}']), ['name' => 'Alex Doe']);
+
+    livewire(AnnouncementsWidget::class)
+        ->assertSee('Welcome, Alex Doe!')
+        ->assertSee('Hi Alex Doe');
+});
+
+test('markdown links and line breaks render', function () {
+    actAsNewcomerTo(welcomeAnnouncement(['body' => "[Add a location](/dashboard/locations/create)\nSecond line"]));
+
+    livewire(AnnouncementsWidget::class)
+        ->assertSeeHtml('<a href="/dashboard/locations/create">Add a location</a><br>'."\n".'Second line');
+});
+
+test('raw html and unsafe links are removed', function () {
+    actAsNewcomerTo(welcomeAnnouncement(['body' => 'Hello <img src=x onerror=alert(1)> [bad](javascript:alert(2))']));
+
+    livewire(AnnouncementsWidget::class)
+        ->assertSee('Hello')
+        ->assertDontSeeHtml('onerror')
+        ->assertDontSeeHtml('javascript:alert');
+});
+
+test('a hostile name stays plain text', function () {
+    $name = '<script>alert(1)</script> [x](https://evil.example) **bold**';
+    actAsNewcomerTo(welcomeAnnouncement(['title' => 'Welcome, {name}!', 'body' => 'Hi {name}']), ['name' => $name]);
+
+    livewire(AnnouncementsWidget::class)
+        ->assertSee('Welcome, '.$name.'!')
+        ->assertSee('Hi '.$name)
+        ->assertDontSeeHtml('<script>alert')
+        ->assertDontSeeHtml('href="https://evil.example"')
+        ->assertDontSeeHtml('<strong>bold</strong>');
+});
+
+test('a name cannot break out of a link title', function () {
+    actAsNewcomerTo(welcomeAnnouncement(['body' => '[x](/a "{name}")']), ['name' => '" onmouseover="alert(1)']);
+
+    livewire(AnnouncementsWidget::class)
+        ->assertSeeHtml('title="&quot; onmouseover=&quot;alert(1)"')
+        ->assertDontSeeHtml('onmouseover="alert');
+});
+
+test('a name never becomes a link target', function () {
+    actAsNewcomerTo(welcomeAnnouncement(['body' => '[x]({name})']), ['name' => 'javascript:alert(1)']);
+
+    livewire(AnnouncementsWidget::class)
+        ->assertSeeHtml('>x</a>')
+        ->assertDontSeeHtml('href="javascript:');
+});
+
+test('other audiences stay plain text', function () {
+    welcomeAnnouncement(['scope' => 'all_subscribers', 'title' => 'Hello {name}', 'body' => '**{name}** [a](/b)']);
+
+    livewire(AnnouncementsWidget::class)
+        ->assertSee('Hello {name}')
+        ->assertSee('**{name}** [a](/b)')
+        ->assertDontSeeHtml('href="/b"');
+});
+
+test('the message helper text explains links and the name for new subscribers only', function () {
+    Filament::setCurrentPanel('admin');
+    $this->actingAs(User::factory()->create(['is_staff' => true]));
+    $helperText = "Supports Markdown links, such as [Add a location](/dashboard/locations/create). {name} in the title or message becomes the person's name.";
+
+    livewire(CreateAnnouncement::class)
+        ->assertDontSee($helperText)
+        ->fillForm(['scope' => 'new_subscribers'])
+        ->assertSee($helperText);
+});
