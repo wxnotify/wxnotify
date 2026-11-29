@@ -3,10 +3,14 @@
 use App\Enums\AnnouncementScope;
 use App\Filament\Admin\Resources\Announcements\Pages\CreateAnnouncement;
 use App\Filament\Admin\Resources\Announcements\Pages\ListAnnouncements;
+use App\Filament\Dashboard\Pages\ConnectChannel;
+use App\Filament\Dashboard\Resources\AlertRules\AlertRuleResource;
+use App\Filament\Dashboard\Resources\Locations\LocationResource;
 use App\Filament\Dashboard\Widgets\AnnouncementsWidget;
 use App\Models\Announcement;
 use App\Models\User;
 use Filament\Facades\Filament;
+use Marcelodelgado\Announcements\Enums\AnnouncementType;
 
 use function Pest\Livewire\livewire;
 
@@ -236,3 +240,43 @@ test('the card view stays outside every path the dashboard theme scans', functio
     expect($matches[1])->not->toBeEmpty()
         ->and($scannedBy)->toBe([]);
 });
+
+test('the upgrade adds one default welcome announcement', function () {
+    $announcement = Announcement::where('scope', 'new_subscribers')->sole();
+
+    expect($announcement)
+        ->title->toBe('Welcome to '.config('app.name').', {name}!')
+        ->body->toBe(<<<'MARKDOWN'
+            Thanks for signing up. Here is how to start getting alerts:
+
+            1. [Add a location](/dashboard/locations/create)
+            2. [Connect a notification channel](/dashboard/connect-channel)
+            3. [Create your first alert](/dashboard/alert-rules/create)
+            MARKDOWN)
+        ->type->toBe(AnnouncementType::Success)
+        ->is_active->toBeTrue()
+        ->is_dismissible->toBeTrue()
+        ->starts_at->toBeNull()
+        ->expires_at->toBeNull()
+        ->created_at->not->toBeNull();
+});
+
+test('a new user sees the default welcome with its three links', function () {
+    $announcement = Announcement::where('scope', 'new_subscribers')->sole();
+    actAsNewcomerTo($announcement, ['name' => 'Alex Doe']);
+
+    livewire(AnnouncementsWidget::class)
+        ->assertSee('Welcome to '.config('app.name').', Alex Doe!')
+        ->assertSeeHtml('href="/dashboard/locations/create"')
+        ->assertSeeHtml('href="/dashboard/connect-channel"')
+        ->assertSeeHtml('href="/dashboard/alert-rules/create"');
+});
+
+test('the default welcome links point at real pages', function (string $link, Closure $pageUrl) {
+    expect(Announcement::where('scope', 'new_subscribers')->sole()->body)->toContain("]({$link})")
+        ->and(parse_url($pageUrl(), PHP_URL_PATH))->toBe($link);
+})->with([
+    'add a location' => ['/dashboard/locations/create', fn (): string => LocationResource::getUrl('create', panel: 'dashboard')],
+    'connect a channel' => ['/dashboard/connect-channel', fn (): string => ConnectChannel::getUrl(panel: 'dashboard')],
+    'create an alert' => ['/dashboard/alert-rules/create', fn (): string => AlertRuleResource::getUrl('create', panel: 'dashboard')],
+]);
