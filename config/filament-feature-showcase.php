@@ -39,8 +39,8 @@ return [
                 ],
                 [
                     'icon' => 'heroicon-o-circle-stack',
-                    'title' => 'Run migrations when upgrading',
-                    'description' => 'This release adds a database column. Run php artisan migrate after updating.',
+                    'title' => 'Database migration when upgrading',
+                    'description' => 'This release adds a database column. Image installs on one server migrate automatically. On four-server installs, run php artisan migrate --force on server A.',
                 ],
             ],
         ],

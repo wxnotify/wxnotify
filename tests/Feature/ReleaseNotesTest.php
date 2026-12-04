@@ -42,3 +42,21 @@ test('an admin page shows the version', function () {
         ->assertOk()
         ->assertSee('v'.config('filament-feature-showcase.current'));
 });
+
+test('the sign-in page does not show the version or release notes to a guest', function () {
+    $current = config('filament-feature-showcase.current');
+
+    $this->get('/admin/login')
+        ->assertOk()
+        ->assertDontSee($current)
+        ->assertDontSee(config('filament-feature-showcase.changelog')[$current]['title']);
+});
+
+test('an admin page shows staff the release notes', function () {
+    $current = config('filament-feature-showcase.current');
+
+    $this->actingAs(User::factory()->create(['is_staff' => true]))
+        ->get('/admin')
+        ->assertOk()
+        ->assertSee(config('filament-feature-showcase.changelog')[$current]['title']);
+});
