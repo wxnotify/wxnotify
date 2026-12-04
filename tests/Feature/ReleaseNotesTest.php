@@ -40,5 +40,5 @@ test('an admin page shows the version', function () {
     $this->actingAs(User::factory()->create(['is_staff' => true]))
         ->get('/admin')
         ->assertOk()
-        ->assertSee('v0.0.18');
+        ->assertSee('v'.config('filament-feature-showcase.current'));
 });

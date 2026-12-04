@@ -21,7 +21,6 @@ return [
 
         '0.0.18' => [
             'title' => 'Release notes and update notice',
-            'description' => 'Upgrading a self-hosted install: run the database migrations (php artisan migrate).',
             'features' => [
                 [
                     'icon' => 'heroicon-o-sparkles',
@@ -31,7 +30,7 @@ return [
                 [
                     'icon' => 'heroicon-o-shield-check',
                     'title' => 'Safer Google sign-in',
-                    'description' => 'Google accounts that are not verified are refused, and the button is hidden without credentials. Upgrading: set all three of GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET and GOOGLE_REDIRECT_URI to keep it.',
+                    'description' => 'Google sign-in no longer links to an existing WxNotify account whose email address is unverified. The button is hidden without credentials. Upgrading: set all three of GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET and GOOGLE_REDIRECT_URI to keep it.',
                 ],
                 [
                     'icon' => 'heroicon-o-arrow-uturn-left',
