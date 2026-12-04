@@ -537,3 +537,13 @@ test('the Traccar device refusal has no plan wording when there is no limit', fu
     expect(sentNotificationBodies())->toBe("That Traccar server isn't available to add a device to.")
         ->and(Location::where('traccar_server_id', $server->id)->count())->toBe(0);
 });
+
+test('saving an edited location returns to the list', function () {
+    $location = Location::factory()->for($this->user)->create(['timezone' => 'America/Denver']);
+
+    livewire(EditLocation::class, ['record' => $location->id])
+        ->fillForm(['label' => 'Renamed'])
+        ->call('save')
+        ->assertHasNoFormErrors()
+        ->assertRedirect(LocationResource::getUrl('index'));
+});

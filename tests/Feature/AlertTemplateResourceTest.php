@@ -105,3 +105,17 @@ test('a Free-tier subscriber cannot access the resource at all', function () {
 
     expect(AlertTemplateResource::canAccess())->toBeFalse();
 });
+
+test('creating and saving a template returns to the list', function () {
+    livewire(CreateAlertTemplate::class)
+        ->fillForm(['name' => 'Mine', 'category' => 'weather_alerts', 'sections' => ['hazard']])
+        ->call('create')
+        ->assertHasNoFormErrors()
+        ->assertRedirect(AlertTemplateResource::getUrl('index'));
+
+    livewire(EditAlertTemplate::class, ['record' => AlertTemplate::sole()->id])
+        ->fillForm(['name' => 'Renamed'])
+        ->call('save')
+        ->assertHasNoFormErrors()
+        ->assertRedirect(AlertTemplateResource::getUrl('index'));
+});

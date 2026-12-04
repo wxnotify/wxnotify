@@ -16,4 +16,9 @@ class EditTraccarServer extends EditRecord
             TraccarServersTable::guardedDeleteAction(),
         ];
     }
+
+    protected function getRedirectUrl(): string
+    {
+        return $this->getResource()::getUrl('index');
+    }
 }

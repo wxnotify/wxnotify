@@ -70,4 +70,9 @@ class CreateTraccarServer extends CreateRecord
             'last_poll_error' => null,
         ])->save();
     }
+
+    protected function getRedirectUrl(): string
+    {
+        return $this->getResource()::getUrl('index');
+    }
 }

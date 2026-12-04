@@ -31,7 +31,8 @@ test('a Plus subscriber can create a Traccar server that polls successfully', fu
         ->fillForm(['label' => 'Home Server', 'base_url' => 'https://traccar.example.com', 'api_token' => 'tok123'])
         ->call('create')
         ->assertNotified()
-        ->assertHasNoFormErrors();
+        ->assertHasNoFormErrors()
+        ->assertRedirect(TraccarServerResource::getUrl('index'));
 
     $server = TraccarServer::where('user_id', $user->id)->where('label', 'Home Server')->sole();
     expect($server->last_polled_at)->not->toBeNull();
@@ -205,4 +206,16 @@ test('editing a server to a private address is rejected in cloud mode', function
         ->assertHasFormErrors(['base_url']);
 
     expect($server->fresh()->base_url)->toBe('https://traccar.example.com');
+});
+
+test('saving an edited server returns to the list', function () {
+    $user = User::factory()->create(['tier_override' => Tier::Plus]);
+    $server = TraccarServer::factory()->for($user)->create(['base_url' => 'https://traccar.example.com']);
+    $this->actingAs($user);
+
+    livewire(EditTraccarServer::class, ['record' => $server->id])
+        ->fillForm(['label' => 'Renamed'])
+        ->call('save')
+        ->assertHasNoFormErrors()
+        ->assertRedirect(TraccarServerResource::getUrl('index'));
 });

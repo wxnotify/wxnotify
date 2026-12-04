@@ -70,4 +70,9 @@ class EditLocation extends EditRecord
             LocationsTable::guardedDeleteAction(),
         ];
     }
+
+    protected function getRedirectUrl(): string
+    {
+        return $this->getResource()::getUrl('index');
+    }
 }
