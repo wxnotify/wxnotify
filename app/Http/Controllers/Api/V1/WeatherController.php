@@ -46,6 +46,7 @@ class WeatherController extends Controller
             'places' => $located->map(fn (Location $place): array => [
                 'id' => $place->id,
                 'label' => (string) $place->label,
+                'address' => filled($place->address) ? $place->address : null,
                 'is_phone' => $place->isPhoneApp(),
             ])->all(),
             'selected' => $card === null ? null : new PlaceWeatherResource($card),

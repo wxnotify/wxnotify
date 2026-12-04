@@ -100,8 +100,8 @@ test('the phone is listed first and is the default card', function () {
     $response = ($this->call)()->assertOk();
 
     $response->assertJsonPath('data.places', [
-        ['id' => $phone->id, 'label' => 'My phone', 'is_phone' => true],
-        ['id' => $home->id, 'label' => 'Home', 'is_phone' => false],
+        ['id' => $phone->id, 'label' => 'My phone', 'address' => $phone->address, 'is_phone' => true],
+        ['id' => $home->id, 'label' => 'Home', 'address' => $home->address, 'is_phone' => false],
     ])
         ->assertJsonPath('data.selected.id', $phone->id)
         ->assertJsonPath('data.selected.available', true)
@@ -109,6 +109,16 @@ test('the phone is listed first and is the default card', function () {
         ->assertJsonPath('meta.has_places', true);
 
     expect(apwWeatherCalls())->toBe(1);
+});
+
+test('each place carries its address, or null', function () {
+    apwFakeWeatherKit();
+    ($this->place)('Home', 40.7128, -74.006)->update(['address' => '123 Main St, Springfield']);
+    ($this->place)('Cabin', 34.05, -118.24)->update(['address' => null]);
+
+    ($this->call)()->assertOk()
+        ->assertJsonPath('data.places.0.address', '123 Main St, Springfield')
+        ->assertJsonPath('data.places.1.address', null);
 });
 
 test('the calling device\'s own location is listed first, whichever device that is', function () {
