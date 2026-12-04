@@ -13,6 +13,7 @@ Before planning or editing, find the row whose globs match the file's path and r
 | app/Filament/Dashboard/Pages/Auth/** | .ai/rules/auth.md |
 | app/Support/ChannelTypes/** | .ai/rules/channel-types.md |
 | app/Console/Commands/** | .ai/rules/commands.md |
+| config/filament-feature-showcase.php | .ai/rules/config.md |
 | app/Support/Delivery/** | .ai/rules/delivery.md |
 | deploy/** | .ai/rules/deploy.md |
 | docker/emwin-byteblaster/** | .ai/rules/emwin-byteblaster.md |

@@ -212,6 +212,8 @@ server {
 
 `front-end` migrates the database first and the workers start after it is healthy; recreating the containers also replaces the old workers, so there is nothing else to restart.
 
+**Release notes and the update check.** After an upgrade, the Admin panel shows what changed ("What's new"). Once a day the scheduler also asks GitHub (`api.github.com`) for the latest WxNotify release, and the Admin dashboard says when a newer one than yours is available. The request sends nothing that identifies your install. To turn it off, open the Admin panel's App settings and switch off **Check GitHub for new releases** (under General, Updates): no request is made and no notice is shown.
+
 Product pages are served `Cache-Control: public, max-age=31536000, immutable`, so after upgrading to the release that adds the reading view (reflowed product text with an Original layout switch), purge any CDN cache of `/view-product/*` (browsers that already hold a page keep it until their copy expires).
 
 The Apprise server's version and settings are written in the Compose file, so changing `WXNOTIFY_VERSION` alone does not change them. To move to Apprise 2.2.0 with reminders and saved configurations turned off, download the new release's `compose.yaml` (or copy its `apprise` service into yours) before `docker compose pull`; on four servers this matters on server D. If you also use that Apprise server's own web page or saved configurations for something else, those stop working.

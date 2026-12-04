@@ -1,7 +1,8 @@
 # Release pipeline for the WxNotify Docker images.
 #
 #   push of a tag vMAJOR.MINOR.PATCH  -> test, build, smoke-test, then publish
-#                                        five multi-arch images to Docker Hub
+#                                        five multi-arch images to Docker Hub and
+#                                        create the GitHub Release
 #   pull_request / workflow_dispatch  -> test, build and smoke-test only. Nothing
 #                                        is pushed, no registry login happens and
 #                                        no secret is referenced by any job that
@@ -17,7 +18,11 @@
 #
 # Jobs: test -> build (5 images x 2 platforms: ONE build per image and platform,
 # loaded for the smoke test and, on a tag, pushed by digest in the same build)
-# -> merge (tags only, one manifest per image) -> notify (tags only, always runs).
+# -> merge (tags only, one manifest per image) -> github-release (tags only, the
+# one job with contents: write) -> notify (tags only, always runs).
+#
+# A tag must match 'current' in config/filament-feature-showcase.php and have an
+# entry there: the test job checks it, and the GitHub Release is written from it.
 name: Release
 
 on:
@@ -98,6 +103,13 @@ jobs:
           extensions: bcmath, dbase, gd, imagick, intl, pdo_pgsql, pgsql, redis, soap, zip
           coverage: none
           tools: composer:v2
+
+      # Before anything slow: the tag must be the version the code says it is.
+      - name: Check the release notes for the tag
+        if: github.event_name == 'push' && github.ref_type == 'tag'
+        env:
+          TAG: ${{ github.ref_name }}
+        run: php scripts/release-notes.php check "$TAG"
 
       - name: Set up Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -340,13 +352,42 @@ jobs:
           REPOSITORY: ${{ vars.DOCKERHUB_NAMESPACE }}/${{ matrix.image }}
         run: docker buildx imagetools inspect "${REPOSITORY}:${VERSION}"
 
+  # Tags only, and only after every image is tagged. This is the one job allowed
+  # to write to the repository.
+  github-release:
+    name: GitHub Release
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: merge
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Create the release from the release notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          php scripts/release-notes.php body "$TAG" > "$RUNNER_TEMP/release-notes.md"
+          prerelease=()
+          if [[ "$TAG" == *-* ]]; then
+            prerelease=(--prerelease)
+          fi
+          gh release create "$TAG" --verify-tag --title "$TAG" \
+            --notes-file "$RUNNER_TEMP/release-notes.md" "${prerelease[@]}"
+
   # Tags only, so the pull_request and workflow_dispatch runs still reference no secret. It runs whether
   # the earlier jobs passed or failed, and it never fails the release: a missing or broken webhook is a
   # warning, not an error.
   notify:
     name: Notify Slack
     if: always() && github.event_name == 'push' && github.ref_type == 'tag'
-    needs: [test, build, merge]
+    needs: [test, build, merge, github-release]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -359,6 +400,7 @@ jobs:
           TEST_RESULT: ${{ needs.test.result }}
           BUILD_RESULT: ${{ needs.build.result }}
           MERGE_RESULT: ${{ needs.merge.result }}
+          RELEASE_RESULT: ${{ needs.github-release.result }}
         run: |
           if [ -z "$SLACK_WEBHOOK" ]; then
             echo 'SLACK_WEBHOOK is not set; skipping the Slack notification.'
@@ -367,7 +409,7 @@ jobs:
 
           failed=''
           cancelled=''
-          for job in "Test suite:$TEST_RESULT" "Build and smoke-test:$BUILD_RESULT" "Publish:$MERGE_RESULT"; do
+          for job in "Test suite:$TEST_RESULT" "Build and smoke-test:$BUILD_RESULT" "Publish:$MERGE_RESULT" "GitHub Release:$RELEASE_RESULT"; do
             name="${job%%:*}"
             result="${job##*:}"
             case "$result" in
@@ -379,6 +421,8 @@ jobs:
           if [ -n "$failed" ]; then
             if [ "$MERGE_RESULT" = 'failure' ]; then
               outcome='Some images may not have been tagged.'
+            elif [ "$MERGE_RESULT" = 'success' ]; then
+              outcome='The images were published.'
             else
               outcome='Nothing was published.'
             fi
