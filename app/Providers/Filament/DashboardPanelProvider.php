@@ -40,6 +40,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Blade;
@@ -131,10 +132,22 @@ class DashboardPanelProvider extends PanelProvider
                             ->icon('fab-google')
                             ->color(Color::hex('#4285f4'))
                             ->outlined(false)
-                            ->stateless(false),
+                            ->stateless(false)
+                            // No button until the install has its own Google credentials.
+                            ->visible(fn (): bool => filled(config('services.google.client_id'))
+                                && filled(config('services.google.client_secret'))
+                                && filled(config('services.google.redirect'))),
                     ])
-                    ->registration(fn (string $provider, SocialiteUserContract $oauthUser, ?Authenticatable $user): bool => $user !== null
-                        || app(SignUpGate::class)->check(app(SignUpGate::class)->rememberedCode(), $oauthUser->getEmail())->allowed)
+                    ->registration(function (string $provider, SocialiteUserContract $oauthUser, ?Authenticatable $user): bool {
+                        // Never link to an unverified account: whoever created it knows its password
+                        // and may not own the address.
+                        if ($user instanceof User && ! $user->hasVerifiedEmail()) {
+                            $this->refuseUnverifiedLink();
+                        }
+
+                        return $user !== null
+                            || app(SignUpGate::class)->check(app(SignUpGate::class)->rememberedCode(), $oauthUser->getEmail())->allowed;
+                    })
                     ->createUserUsing(function (string $provider, SocialiteUserContract $oauthUser, FilamentSocialitePlugin $plugin): Authenticatable {
                         $gate = app(SignUpGate::class);
 
@@ -210,6 +223,16 @@ class DashboardPanelProvider extends PanelProvider
                 RedirectAdmins::class,
                 Authenticate::class,
             ]);
+    }
+
+    /**
+     * Thrown rather than returned as false, so the person gets this message instead of "registration not enabled".
+     */
+    private function refuseUnverifiedLink(): never
+    {
+        session()->flash('filament-socialite-login-error', 'An account with this email address exists, but the address is not verified. Sign in with your password (reset it if you need to), verify your email, then use Google.');
+
+        throw new HttpResponseException(redirect()->route('filament.dashboard.auth.login'));
     }
 
     /**
