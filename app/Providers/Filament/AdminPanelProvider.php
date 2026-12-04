@@ -22,6 +22,7 @@ use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
 use Filament\View\PanelsRenderHook;
 use Filament\Widgets\AccountWidget;
+use HeliosLive\FilamentFeatureShowcase\FeatureShowcasePlugin;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -51,6 +52,7 @@ class AdminPanelProvider extends PanelProvider
             ->colors([
                 'primary' => Color::Teal,
             ])
+            ->viteTheme('resources/css/filament/admin/theme.css')
             ->databaseNotifications()
             ->discoverResources(in: app_path('Filament/Admin/Resources'), for: 'App\Filament\Admin\Resources')
             ->discoverPages(in: app_path('Filament/Admin/Pages'), for: 'App\Filament\Admin\Pages')
@@ -73,6 +75,7 @@ class AdminPanelProvider extends PanelProvider
             )
             ->plugins([
                 CommandCenterPlugin::make(),
+                FeatureShowcasePlugin::make(),
                 // ServiceDeskAdminPlugin::make(),
                 CookieConsentPlugin::make(),
                 // FilamentInactivityGuardPlugin::make(),

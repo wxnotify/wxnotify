@@ -1,0 +1,51 @@
+<?php
+
+/*
+ * Release notes shown on the Admin panel ("What's new"). Literal values only: no env(),
+ * helpers or class references. The version is stored without a leading "v".
+ */
+return [
+
+    'current' => '0.0.18',
+
+    // The nullable JSON column on users, and the key in it, that records the last version seen.
+    'user_column' => 'preferences',
+
+    'preference_key' => 'last_seen_version',
+
+    // The package registers this URI, named "filament-feature-showcase.dismiss".
+    'dismiss_route' => '/admin/dismiss-version-showcase',
+
+    // Keyed by version, one entry per release.
+    'changelog' => [
+
+        '0.0.18' => [
+            'title' => 'Release notes and update notice',
+            'description' => 'Upgrading a self-hosted install: run the database migrations (php artisan migrate).',
+            'features' => [
+                [
+                    'icon' => 'heroicon-o-sparkles',
+                    'title' => 'Release notes and update notice',
+                    'description' => 'The admin panel now shows what changed in each release, and tells you when a newer version is available.',
+                ],
+                [
+                    'icon' => 'heroicon-o-shield-check',
+                    'title' => 'Safer Google sign-in',
+                    'description' => 'Google accounts that are not verified are refused, and the button is hidden without credentials. Upgrading: set all three of GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET and GOOGLE_REDIRECT_URI to keep it.',
+                ],
+                [
+                    'icon' => 'heroicon-o-arrow-uturn-left',
+                    'title' => 'Back to the list after saving',
+                    'description' => 'In the dashboard, saving a location, alert template or Traccar server now returns to its list.',
+                ],
+                [
+                    'icon' => 'heroicon-o-circle-stack',
+                    'title' => 'Run migrations when upgrading',
+                    'description' => 'This release adds a database column. Run php artisan migrate after updating.',
+                ],
+            ],
+        ],
+
+    ],
+
+];
