@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Settings\GeneralSettings;
 use App\Settings\SignUpSettings;
 use App\Settings\TierThresholdSettings;
+use App\Settings\UpdateSettings;
 use Filament\Facades\Filament;
 use Spatie\Activitylog\Models\Activity;
 
@@ -198,3 +199,18 @@ test('the sign-ups tab links to the invite codes page only under invite only', f
     'open' => ['open', false],
     'closed' => ['closed', false],
 ]);
+
+test('turning the update check off is saved and keeps the stored release', function () {
+    $settings = app(UpdateSettings::class);
+    $settings->latest_release_version = '0.0.19';
+    $settings->save();
+
+    livewire(AppSettings::class)
+        ->assertFormSet(['update_check_enabled' => true])
+        ->fillForm(['update_check_enabled' => false])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect(app(UpdateSettings::class)->refresh()->update_check_enabled)->toBeFalse()
+        ->and(app(UpdateSettings::class)->latest_release_version)->toBe('0.0.19');
+});

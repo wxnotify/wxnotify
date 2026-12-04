@@ -14,6 +14,7 @@ use App\Settings\IntegrationSettings;
 use App\Settings\SecretSettings;
 use App\Settings\SignUpSettings;
 use App\Settings\TierThresholdSettings;
+use App\Settings\UpdateSettings;
 use App\Support\ApplyEmailSettings;
 use App\Support\Secrets;
 use BackedEnum;
@@ -95,6 +96,7 @@ class AppSettings extends Page implements HasForms
             ...app(FeatureFlagsSettings::class)->toArray(),
             ...app(IntegrationSettings::class)->toArray(),
             ...app(SignUpSettings::class)->toArray(),
+            ...app(UpdateSettings::class)->toArray(),
         ]);
     }
 
@@ -127,6 +129,11 @@ class AppSettings extends Page implements HasForms
                                         ->required(fn (Get $get): bool => (bool) $get('message_prefix_enabled'))
                                         ->visible(fn (Get $get): bool => (bool) $get('message_prefix_enabled')),
                                 ]),
+                            Section::make('Updates')->schema([
+                                Toggle::make('update_check_enabled')
+                                    ->label('Check GitHub for new releases')
+                                    ->helperText('Once a day this server asks GitHub for the latest WxNotify release.'),
+                            ]),
                             Section::make('Thresholds')->schema([
                                 $this->count('lightning_min_radius_miles', 'Lightning alert minimum radius (miles)', 5, 15)
                                     ->helperText('Applies when a Lightning rule is created or edited; existing rules keep their stored radius.'),
@@ -209,7 +216,7 @@ class AppSettings extends Page implements HasForms
             $policyBefore = app(SignUpSettings::class)->policy;
 
             DB::transaction(function () use ($data): void {
-                foreach ([GeneralSettings::class, TierThresholdSettings::class, FeatureFlagsSettings::class, IntegrationSettings::class, SignUpSettings::class] as $class) {
+                foreach ([GeneralSettings::class, TierThresholdSettings::class, FeatureFlagsSettings::class, IntegrationSettings::class, SignUpSettings::class, UpdateSettings::class] as $class) {
                     $settings = app($class);
                     $settings->fill(Arr::only($data, array_keys($settings->toArray())));
                     $settings->save();
