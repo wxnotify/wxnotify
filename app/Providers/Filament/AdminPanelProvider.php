@@ -75,7 +75,7 @@ class AdminPanelProvider extends PanelProvider
             )
             ->plugins([
                 CommandCenterPlugin::make(),
-                StaffFeatureShowcasePlugin::make(),
+                StaffFeatureShowcasePlugin::make()->buttonPosition('bottom-right'),
                 // ServiceDeskAdminPlugin::make(),
                 CookieConsentPlugin::make(),
                 // FilamentInactivityGuardPlugin::make(),

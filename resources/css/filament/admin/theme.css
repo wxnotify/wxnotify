@@ -6,3 +6,9 @@
 
 /* Admin screens also render these (Test Product Generator form). */
 @source '../../../../resources/views/filament/forms/**/*';
+
+/* "What's new" button: bottom-left covers the sidebar, so it sits bottom-right, raised clear of the
+   setup checklist launcher. The package only offers the four corners. */
+button.fixed.bottom-14.right-4[title] {
+    bottom: 6rem;
+}
