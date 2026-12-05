@@ -4,6 +4,7 @@ namespace App\Http\Resources\Api\V1;
 
 use App\Actions\Products\BuildReadingText;
 use App\Actions\Products\GetProductDetails;
+use App\Models\DeliveryLog;
 use App\Models\IngestedProduct;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -26,6 +27,7 @@ class ProductResource extends JsonResource
 
         return [
             'title' => $product->displayTitle(),
+            'alert_subject' => $this->alertSubject($request),
             'headline' => BuildReadingText::readableHeadline($product->headline),
             ...app(BuildReadingText::class)($product),
             'is_test' => (bool) $product->is_test,
@@ -35,5 +37,21 @@ class ProductResource extends JsonResource
                 ->values()
                 ->all(),
         ];
+    }
+
+    /**
+     * The title of the caller's latest alert in the app for this product ("... for Home"), which the app shows
+     * when a push tap opens the product.
+     */
+    private function alertSubject(Request $request): ?string
+    {
+        return DeliveryLog::query()
+            ->where('user_id', $request->user()->id)
+            ->where('ingested_product_id', $this->resource->id)
+            ->inAppFeed()
+            ->where('subject', '!=', '')
+            ->orderByDesc('dispatched_at')
+            ->orderByDesc('id')
+            ->value('subject');
     }
 }

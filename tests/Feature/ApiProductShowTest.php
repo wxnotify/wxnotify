@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\DeliveryLog;
 use App\Models\IngestedProduct;
 use App\Models\User;
 
@@ -112,4 +113,31 @@ test('a slug with upper-case letters or a slash is rejected before any lookup', 
 
     ($this->show)(strtoupper($product->view_slug))->assertNotFound();
     ($this->show)('a/b')->assertNotFound();
+});
+
+test('it sends the subject of the caller\'s latest alert in the app for this product', function () {
+    $product = ($this->make)();
+    $log = fn (array $overrides) => DeliveryLog::factory()->create([
+        'user_id' => $this->user->id, 'ingested_product_id' => $product->id,
+        'channel_type' => 'mobile_push', 'status' => 'success', 'dispatched_at' => now()->subMinutes(10),
+        ...$overrides,
+    ]);
+
+    $log(['subject' => 'Forecast for Cabin', 'dispatched_at' => now()->subMinutes(20)]);
+    $log(['subject' => 'Forecast for Home']);
+    // Newer, but none of these counts.
+    $log(['subject' => 'Not mine', 'user_id' => User::factory()->create()->id, 'dispatched_at' => now()]);
+    $log(['subject' => 'Email only', 'channel_type' => 'email', 'dispatched_at' => now()]);
+    $log(['subject' => 'Failed push', 'status' => 'failure', 'dispatched_at' => now()]);
+    $log(['subject' => null, 'dispatched_at' => now()]);
+    $log(['subject' => '', 'dispatched_at' => now()]);
+    $log(['subject' => 'Other product', 'ingested_product_id' => ($this->make)()->id, 'dispatched_at' => now()]);
+
+    ($this->show)($product->view_slug)->assertOk()
+        ->assertJsonPath('data.alert_subject', 'Forecast for Home')
+        ->assertJsonPath('data.title', $product->displayTitle());
+});
+
+test('a product that never alerted the caller has no alert subject', function () {
+    ($this->show)(($this->make)()->view_slug)->assertOk()->assertJsonPath('data.alert_subject', null);
 });
