@@ -6,7 +6,7 @@
  */
 return [
 
-    'current' => '0.0.21',
+    'current' => '0.0.22',
 
     // The nullable JSON column on users, and the key in it, that records the last version seen.
     'user_column' => 'preferences',
@@ -18,6 +18,22 @@ return [
 
     // Keyed by version, one entry per release.
     'changelog' => [
+
+        '0.0.22' => [
+            'title' => 'Live products in the mobile app',
+            'features' => [
+                [
+                    'icon' => 'heroicon-o-newspaper',
+                    'title' => 'Live products in the mobile app',
+                    'description' => 'The server can now send the mobile app the 50 newest weather products, the same selection as the web Product Feed, optionally filtered by category. The app\'s Products screen can then show a Live view that refreshes every 10 seconds, with search still available beside it. It needs an app build that includes this change. Older builds are unaffected.',
+                ],
+                [
+                    'icon' => 'heroicon-o-arrow-up-circle',
+                    'title' => 'Upgrading',
+                    'description' => 'No database migration or new settings. Update your containers as usual.',
+                ],
+            ],
+        ],
 
         '0.0.21' => [
             'title' => 'Full alert titles in the mobile app',
