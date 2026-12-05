@@ -266,3 +266,32 @@ test('a bad filter is refused', function (string $query) {
     'long search' => ['search='.str_repeat('a', 101)],
     'unread not boolean' => ['unread=maybe'],
 ]);
+
+test('meta lists the categories in the subscriber\'s feed, whatever the filters', function () {
+    ($this->log)(['ingested_product_id' => null, 'category' => 'lightning']);
+    ($this->log)(['ingested_product_id' => null, 'category' => 'weather_alerts']);
+    ($this->log)(['ingested_product_id' => null, 'category' => 'weather_alerts']);
+    ($this->log)(['ingested_product_id' => null, 'category' => 'daily_summary', 'channel_type' => 'email']);
+    ($this->log)(['ingested_product_id' => null, 'category' => null]);
+    DeliveryLog::factory()->create(['channel_type' => 'mobile_push', 'status' => 'success', 'category' => 'threshold']);
+
+    $this->withToken($this->token)->getJson('/api/v1/alerts?category=lightning&search=nothing')->assertOk()
+        ->assertJsonPath('meta.categories', [
+            ['value' => 'weather_alerts', 'label' => 'Weather Alerts'],
+            ['value' => 'lightning', 'label' => 'Lightning Alerts'],
+        ]);
+});
+
+test('a later page sends no categories', function () {
+    ($this->log)(['ingested_product_id' => null, 'dispatched_at' => now()->subMinutes(2)]);
+    ($this->log)(['ingested_product_id' => null, 'dispatched_at' => now()->subMinute()]);
+
+    $cursor = $this->withToken($this->token)->getJson('/api/v1/alerts?limit=1')->json('meta.next_cursor');
+
+    $this->withToken($this->token)->getJson('/api/v1/alerts?limit=1&before='.urlencode($cursor))->assertOk()
+        ->assertJsonMissingPath('meta.categories');
+});
+
+test('an empty feed sends an empty category list', function () {
+    $this->withToken($this->token)->getJson('/api/v1/alerts')->assertOk()->assertJsonPath('meta.categories', []);
+});

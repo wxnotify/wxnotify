@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Actions\Alerts\CountUnreadAppAlerts;
 use App\Actions\Alerts\FindAppAlert;
+use App\Actions\Alerts\ListAppAlertCategories;
 use App\Actions\Alerts\ListAppAlerts;
 use App\Actions\Alerts\MarkAppAlertsRead;
 use App\Http\Controllers\Controller;
@@ -22,7 +23,7 @@ class AlertController extends Controller
      * `meta.as_of` is taken before any query, so a row inserted while the request runs is after it; the app
      * sends it back as mark-all's `through`.
      */
-    public function index(ListAppAlertsRequest $request, ListAppAlerts $list, CountUnreadAppAlerts $countUnread): AnonymousResourceCollection
+    public function index(ListAppAlertsRequest $request, ListAppAlerts $list, CountUnreadAppAlerts $countUnread, ListAppAlertCategories $categories): AnonymousResourceCollection
     {
         $asOf = now()->utc()->format('Y-m-d\TH:i:s.u\Z');
         $page = $list(
@@ -34,8 +35,13 @@ class AlertController extends Controller
             search: $request->validated('search'),
         );
 
-        return AlertResource::collection($page['alerts'])
-            ->additional(['meta' => ['next_cursor' => $page['next_cursor'], 'unread_count' => $countUnread($request->user()), 'as_of' => $asOf]]);
+        $meta = ['next_cursor' => $page['next_cursor'], 'unread_count' => $countUnread($request->user()), 'as_of' => $asOf];
+
+        if ($request->validated('before') === null) {
+            $meta['categories'] = $categories($request->user());
+        }
+
+        return AlertResource::collection($page['alerts'])->additional(['meta' => $meta]);
     }
 
     public function show(Request $request, int $id, FindAppAlert $find): AlertDetailResource
