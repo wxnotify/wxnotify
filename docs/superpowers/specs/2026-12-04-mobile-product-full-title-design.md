@@ -24,8 +24,8 @@ product name); the Alert detail screen.
 ## Server
 
 `GET /api/v1/products/{slug}` adds `alert_subject` (string or null): the subject of the caller's most recent
-delivery of this product that is in the app's feed (`DeliveryLog::inAppFeed()`) and has a subject. Scoped to the
-token's user. `title` is unchanged.
+delivery of this product that is in the app's feed (`DeliveryLog::inAppFeed()`) and has a subject, within the last 7
+days (added after review: no index serves an unbounded lookup). Scoped to the token's user. `title` is unchanged.
 
 ## App
 

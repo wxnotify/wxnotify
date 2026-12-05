@@ -141,3 +141,13 @@ test('it sends the subject of the caller\'s latest alert in the app for this pro
 test('a product that never alerted the caller has no alert subject', function () {
     ($this->show)(($this->make)()->view_slug)->assertOk()->assertJsonPath('data.alert_subject', null);
 });
+
+test('only the last 7 days of deliveries are searched for the alert subject', function (int $minutesAgo, ?string $subject) {
+    $product = ($this->make)();
+    DeliveryLog::factory()->pushed()->create([
+        'user_id' => $this->user->id, 'ingested_product_id' => $product->id,
+        'subject' => 'Forecast for Home', 'dispatched_at' => now()->subMinutes($minutesAgo),
+    ]);
+
+    ($this->show)($product->view_slug)->assertOk()->assertJsonPath('data.alert_subject', $subject);
+})->with(['just inside' => [7 * 24 * 60 - 1, 'Forecast for Home'], 'just outside' => [7 * 24 * 60 + 1, null]]);

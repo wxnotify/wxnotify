@@ -18,6 +18,9 @@ use Illuminate\Http\Resources\Json\JsonResource;
  */
 class ProductResource extends JsonResource
 {
+    /** How far back to look for the alert subject; a push still being tapped is recent. */
+    private const int ALERT_SUBJECT_DAYS = 7;
+
     /**
      * @return array<string, mixed>
      */
@@ -41,13 +44,15 @@ class ProductResource extends JsonResource
 
     /**
      * The title of the caller's latest alert in the app for this product ("... for Home"), which the app shows
-     * when a push tap opens the product.
+     * when a push tap opens the product. The time limit keeps it a short range of the (user_id, dispatched_at)
+     * index: without it, a product that never alerted the caller would read their whole delivery history.
      */
     private function alertSubject(Request $request): ?string
     {
         return DeliveryLog::query()
             ->where('user_id', $request->user()->id)
             ->where('ingested_product_id', $this->resource->id)
+            ->where('dispatched_at', '>=', now()->subDays(self::ALERT_SUBJECT_DAYS))
             ->inAppFeed()
             ->where('subject', '!=', '')
             ->orderByDesc('dispatched_at')
