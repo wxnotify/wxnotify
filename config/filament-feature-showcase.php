@@ -6,7 +6,7 @@
  */
 return [
 
-    'current' => '0.0.20',
+    'current' => '0.0.21',
 
     // The nullable JSON column on users, and the key in it, that records the last version seen.
     'user_column' => 'preferences',
@@ -18,6 +18,22 @@ return [
 
     // Keyed by version, one entry per release.
     'changelog' => [
+
+        '0.0.21' => [
+            'title' => 'Full alert titles in the mobile app',
+            'features' => [
+                [
+                    'icon' => 'heroicon-o-document-text',
+                    'title' => 'Full alert titles in the mobile app',
+                    'description' => 'The server now sends the title of a subscriber\'s alert along with its product, so the mobile app can head a product opened from a push notification with that title (such as "Area Forecast Discussion for Home") instead of just the product name. It applies to alerts from the last 7 days and needs an app build that includes this change. Older builds are unaffected.',
+                ],
+                [
+                    'icon' => 'heroicon-o-arrow-up-circle',
+                    'title' => 'Upgrading',
+                    'description' => 'No database migration or new settings. Update your containers as usual.',
+                ],
+            ],
+        ],
 
         '0.0.20' => [
             'title' => 'Inbox filters and search in the mobile app',
