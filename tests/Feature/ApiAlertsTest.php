@@ -180,3 +180,89 @@ test('listing the feed carries each alert\'s product page without loading the pr
     expect($productQueries)->toHaveCount(1)
         ->and($productQueries->first()['query'])->toContain('select "id", "view_slug" from "ingested_products"');
 });
+
+/**
+ * The subjects of the alerts the feed answers for a query string, newest first.
+ *
+ * @return list<string>
+ */
+function feedSubjects(object $test, string $query): array
+{
+    return collect($test->withToken($test->token)->getJson('/api/v1/alerts'.$query)->assertOk()->json('data'))->pluck('subject')->all();
+}
+
+test('category selects whole alerts and leaves their id, time and channels as they were', function () {
+    $email = ($this->log)(['channel_type' => 'discord', 'dispatched_at' => now()->subMinutes(5)]);
+    ($this->log)(['dispatched_at' => now()->subMinutes(3)]);
+    ($this->log)(['ingested_product_id' => null, 'category' => 'lightning', 'subject' => 'Lightning near Home', 'dispatched_at' => now()->subMinute()]);
+
+    $unfiltered = $this->withToken($this->token)->getJson('/api/v1/alerts')->json('data.1');
+    $filtered = $this->withToken($this->token)->getJson('/api/v1/alerts?category=weather_alerts')->assertOk()->json('data');
+
+    expect($filtered)->toBe([$unfiltered])
+        ->and($filtered[0]['id'])->toBe($email->id);
+});
+
+test('unread selects alerts with an unread feed row', function () {
+    ($this->log)(['ingested_product_id' => null, 'subject' => 'Read', 'read_at' => now()]);
+    ($this->log)(['ingested_product_id' => null, 'subject' => 'Unread', 'read_at' => null]);
+    // Read in the feed; its unread email row is not part of the feed.
+    ($this->log)(['read_at' => now(), 'subject' => 'Read with email']);
+    ($this->log)(['channel_type' => 'email', 'read_at' => null, 'subject' => 'Read with email']);
+
+    expect(feedSubjects($this, '?unread=1'))->toBe(['Unread'])
+        ->and(feedSubjects($this, '?unread=0'))->toHaveCount(3);
+});
+
+test('search matches the subject ignoring case', function () {
+    ($this->log)(['ingested_product_id' => null, 'subject' => 'Tornado Warning for Sangamon County']);
+    ($this->log)(['ingested_product_id' => null, 'subject' => 'Daily summary']);
+
+    expect(feedSubjects($this, '?search=SANGAMON'))->toBe(['Tornado Warning for Sangamon County'])
+        ->and(feedSubjects($this, '?search='))->toHaveCount(2);
+});
+
+test('search treats wildcards and quotes literally', function (string $needle, string $subject) {
+    ($this->log)(['ingested_product_id' => null, 'subject' => $subject]);
+    ($this->log)(['ingested_product_id' => null, 'subject' => 'Plain subject']);
+
+    expect(feedSubjects($this, '?search='.urlencode($needle)))->toBe([$subject]);
+})->with([
+    'percent' => ['40%', 'Rain 40% today'],
+    'underscore' => ['_', 'a_b'],
+    'backslash' => ['\\', 'a\\b'],
+    'apostrophe' => ["O'Fallon", "Flood near O'Fallon"],
+    'emoji' => ['⚡', '⚡ Lightning'],
+]);
+
+test('the filters combine, page with the cursor and never show another subscriber\'s alerts', function () {
+    foreach ([3, 2, 1] as $minutes) {
+        ($this->log)(['ingested_product_id' => null, 'subject' => "Storm {$minutes}", 'dispatched_at' => now()->subMinutes($minutes)]);
+    }
+    ($this->log)(['ingested_product_id' => null, 'subject' => 'Storm read', 'read_at' => now()]);
+    ($this->log)(['ingested_product_id' => null, 'subject' => 'Storm other kind', 'category' => 'lightning']);
+    DeliveryLog::factory()->create(['channel_type' => 'mobile_push', 'status' => 'success', 'category' => 'weather_alerts', 'subject' => 'Storm elsewhere']);
+
+    $query = '?category=weather_alerts&unread=1&search=storm&limit=2';
+    $first = $this->withToken($this->token)->getJson('/api/v1/alerts'.$query)->assertOk();
+
+    expect(collect($first->json('data'))->pluck('subject')->all())->toBe(['Storm 1', 'Storm 2'])
+        ->and(feedSubjects($this, $query.'&before='.urlencode($first->json('meta.next_cursor'))))->toBe(['Storm 3'])
+        ->and($first->json('meta.unread_count'))->toBe(4);
+});
+
+test('an alert that is not in the app\'s feed is not found by any filter', function () {
+    ($this->log)(['channel_type' => 'email', 'ingested_product_id' => null]);
+
+    expect(feedSubjects($this, '?category=weather_alerts'))->toBe([])
+        ->and(feedSubjects($this, '?unread=1'))->toBe([])
+        ->and(feedSubjects($this, '?search=tornado'))->toBe([]);
+});
+
+test('a bad filter is refused', function (string $query) {
+    $this->withToken($this->token)->getJson('/api/v1/alerts?'.$query)->assertUnprocessable();
+})->with([
+    'unknown category' => ['category=nonsense'],
+    'long search' => ['search='.str_repeat('a', 101)],
+    'unread not boolean' => ['unread=maybe'],
+]);

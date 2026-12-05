@@ -25,7 +25,14 @@ class AlertController extends Controller
     public function index(ListAppAlertsRequest $request, ListAppAlerts $list, CountUnreadAppAlerts $countUnread): AnonymousResourceCollection
     {
         $asOf = now()->utc()->format('Y-m-d\TH:i:s.u\Z');
-        $page = $list($request->user(), (int) $request->validated('limit', 25), $request->validated('before'));
+        $page = $list(
+            $request->user(),
+            (int) $request->validated('limit', 25),
+            $request->validated('before'),
+            category: $request->validated('category'),
+            unread: $request->boolean('unread'),
+            search: $request->validated('search'),
+        );
 
         return AlertResource::collection($page['alerts'])
             ->additional(['meta' => ['next_cursor' => $page['next_cursor'], 'unread_count' => $countUnread($request->user()), 'as_of' => $asOf]]);

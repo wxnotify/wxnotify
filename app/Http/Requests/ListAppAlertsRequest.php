@@ -2,8 +2,10 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\AlertCategory;
 use App\Support\AppAlertCursor;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class ListAppAlertsRequest extends FormRequest
 {
@@ -24,6 +26,9 @@ class ListAppAlertsRequest extends FormRequest
                     $fail('The cursor is not valid.');
                 }
             }],
+            'category' => ['nullable', Rule::enum(AlertCategory::class)],
+            'unread' => ['nullable', 'boolean'],
+            'search' => ['nullable', 'string', 'max:100'],
         ];
     }
 }

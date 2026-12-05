@@ -18,6 +18,9 @@ use Illuminate\Support\Facades\DB;
  * Only alerts shown on the subscriber's phones are listed: a group is in the feed when at least one of its rows is
  * (DeliveryLog::IN_APP_FEED_SQL: a successful `mobile_push`, or one marked `in_app`). The group's id, time and
  * cursor still come from all of its rows, so they are the same as before the feed was narrowed.
+ *
+ * The category, unread and search filters choose whole groups the same way: a column of the grouped subquery,
+ * tested outside it, so a group's rows, id, time and cursor never depend on them.
  */
 class ListAppAlerts
 {
@@ -38,7 +41,7 @@ class ListAppAlerts
     /**
      * @return array{alerts: Collection<int, AppAlert>, next_cursor: ?string}
      */
-    public function __invoke(User $user, int $limit = 25, ?string $before = null): array
+    public function __invoke(User $user, int $limit = 25, ?string $before = null, ?string $category = null, bool $unread = false, ?string $search = null): array
     {
         $cursor = $before === null ? null : AppAlertCursor::decode($before);
 
@@ -49,10 +52,28 @@ class ListAppAlerts
             ->when($cursor, fn ($query) => $query->havingRaw('(MAX(dispatched_at), MIN(id)) < (?, ?)', [$cursor['at'], $cursor['id']]))
             ->toBase();
 
+        $filters = [];
+
+        if ($category !== null) {
+            $grouped->selectRaw('bool_or(category = ?) AS in_category', [$category]);
+            $filters[] = 'in_category';
+        }
+
+        if ($unread) {
+            $grouped->selectRaw('bool_or(('.DeliveryLog::IN_APP_FEED_SQL.') AND read_at IS NULL) AS is_unread');
+            $filters[] = 'is_unread';
+        }
+
+        if (filled($search)) {
+            $grouped->selectRaw('bool_or(subject ILIKE ?) AS matches_search', ['%'.addcslashes($search, '\\%_').'%']);
+            $filters[] = 'matches_search';
+        }
+
         $groups = DB::query()
             ->fromSub($grouped, 'alert_groups')
             ->select(['entry_id', 'sort_at'])
             ->where('has_push', true)
+            ->where(array_fill_keys($filters, true))
             ->orderByDesc('sort_at')
             ->orderByDesc('entry_id')
             ->limit($limit + 1)
