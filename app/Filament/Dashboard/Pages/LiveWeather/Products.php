@@ -2,17 +2,14 @@
 
 namespace App\Filament\Dashboard\Pages\LiveWeather;
 
+use App\Actions\Products\ListLiveProducts;
 use App\Filament\Dashboard\Pages\LiveWeather\Concerns\LimitsDataCalls;
-use App\Models\IngestedProduct;
-use App\Support\IssuingOffice;
 use App\Support\LiveProductCategory;
 use App\Support\Timezones;
 use BackedEnum;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Contracts\View\View;
-use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Collection;
 use Livewire\Attributes\Locked;
 use UnitEnum;
 
@@ -20,7 +17,7 @@ use UnitEnum;
  * The Live Weather product feed: the latest processed products, newest first, kept current by the
  * ProductIngested broadcast. Public data only (names, offices, headlines; never the text); every
  * signed-in tier may open it. Test products, replays and untitled products (no catalog name, AWIPS ID or WMO header) are never listed. The mount, the live
- * listener and the gap fill all build rows through buildRows(), so they cannot diverge.
+ * listener and the gap fill all read rows through ListLiveProducts, so they cannot diverge.
  *
  * @phpstan-type Row array{id: int, name: string, office: ?string, headline: ?string, issued_at: string, category: string, view_url: ?string}
  */
@@ -77,7 +74,7 @@ class Products extends Page
     public function mount(): void
     {
         $this->categories = array_map(fn (LiveProductCategory $category): string => $category->value, LiveProductCategory::cases());
-        $this->rows = $this->buildRows($this->listable()->limit(self::INITIAL_ROWS)->get());
+        $this->rows = $this->latest(self::INITIAL_ROWS);
     }
 
     /**
@@ -104,13 +101,13 @@ class Products extends Page
             return;
         }
 
-        $product = $this->listable()->whereKey($id)->first();
+        $row = app(ListLiveProducts::class)->find($this->selectedCategories(), $id);
 
-        if ($product === null) {
+        if ($row === null) {
             return;
         }
 
-        $this->mergeRows($this->buildRows(collect([$product])));
+        $this->mergeRows([$row]);
 
         if ($this->hasRow($id)) {
             $this->pending++;
@@ -133,9 +130,7 @@ class Products extends Page
             return [];
         }
 
-        $rows = $this->buildRows(
-            $this->listable()->where('ingested_products.id', '>', $lastId)->limit(self::MAX_ROWS)->get()
-        );
+        $rows = $this->latest(self::MAX_ROWS, $lastId);
 
         $known = array_column($this->rows, 'id');
         $this->mergeRows($rows);
@@ -172,7 +167,7 @@ class Products extends Page
         }
 
         $this->categories = array_values($valid);
-        $this->rows = $this->buildRows($this->listable()->limit(self::INITIAL_ROWS)->get());
+        $this->rows = $this->latest(self::INITIAL_ROWS);
         $this->pending = 0;
     }
 
@@ -216,93 +211,22 @@ class Products extends Page
     }
 
     /**
-     * Real products only (no test product, no replay copy) in the selected categories, newest
-     * first. Only the columns a row needs are selected (never the text).
+     * Mount, the category change and the gap fill read through ListLiveProducts, as does the live
+     * listener (find()), so they cannot diverge.
      *
-     * @return Builder<IngestedProduct>
-     */
-    protected function listable(): Builder
-    {
-        return IngestedProduct::query()
-            ->select(['ingested_products.id', 'ingested_products.cccc', 'ingested_products.ttaaii', 'ingested_products.awipsid', 'ingested_products.received_at', 'ingested_products.product_id', 'ingested_products.view_slug'])
-            ->where('ingested_products.is_test', false)
-            ->whereNull('ingested_products.replay_of_id')
-            ->where(function (Builder $query): void {
-                $this->whereTitled($query);
-            })
-            ->where(function (Builder $query): void {
-                $this->whereInSelectedCategories($query);
-            })
-            ->with(['product:id,name,family', 'segments:id,ingested_product_id,position,product_id,vtec_phenomenon,vtec_significance', 'segments.product:id,name'])
-            ->orderByDesc('ingested_products.received_at')
-            ->orderByDesc('ingested_products.id');
-    }
-
-    /**
-     * Hides the untitled products: those whose displayTitle() would fall through to the generic
-     * "Weather product" label. Titled means a catalog product with a non-empty name, or a
-     * non-blank awipsid, or a non-blank ttaaii (blank mirrors filled(): PHP trim() characters).
-     *
-     * @param  Builder<IngestedProduct>  $query
-     */
-    protected function whereTitled(Builder $query): void
-    {
-        $blank = "E' \\t\\n\\r\\x0B'";
-
-        $query->whereExists(fn ($product) => $product->selectRaw('1')
-            ->from('products')
-            ->whereColumn('products.id', 'ingested_products.product_id')
-            ->whereNotNull('products.name')
-            ->where('products.name', '<>', ''))
-            ->orWhereRaw("btrim(ingested_products.awipsid, {$blank}) <> ''")
-            ->orWhereRaw("btrim(ingested_products.ttaaii, {$blank}) <> ''");
-    }
-
-    /**
-     * @param  Builder<IngestedProduct>  $query
-     */
-    protected function whereInSelectedCategories(Builder $query): void
-    {
-        $selected = array_filter(array_map(LiveProductCategory::tryFrom(...), $this->categories));
-
-        if ($selected === []) {
-            $query->whereRaw('1 = 0');
-
-            return;
-        }
-
-        $mapped = array_merge(...array_map(fn (LiveProductCategory $category): array => $category->families(), LiveProductCategory::cases()));
-
-        foreach ($selected as $category) {
-            $query->orWhere(function (Builder $inner) use ($category, $mapped): void {
-                if ($category === LiveProductCategory::Other) {
-                    $inner->whereDoesntHave('product', fn (Builder $product) => $product->whereIn('family', $mapped));
-
-                    return;
-                }
-
-                $inner->whereHas('product', fn (Builder $product) => $product->whereIn('family', $category->families()));
-            });
-        }
-    }
-
-    /**
-     * The one place a row is built (mount, live event and gap fill).
-     *
-     * @param  Collection<int, IngestedProduct>  $products
      * @return list<array<string, mixed>>
      */
-    protected function buildRows(Collection $products): array
+    protected function latest(int $limit, ?int $afterId = null): array
     {
-        return $products->map(fn (IngestedProduct $product): array => [
-            'id' => $product->id,
-            'name' => $product->displayTitle(),
-            'office' => filled($product->cccc) ? IssuingOffice::code($product->cccc) : null,
-            'headline' => $product->segments->isEmpty() ? null : implode(' + ', $product->eventNamesFor($product->segments)),
-            'issued_at' => $product->received_at->toIso8601String(),
-            'category' => LiveProductCategory::forProduct($product->product)->value,
-            'view_url' => $product->viewUrl(),
-        ])->values()->all();
+        return app(ListLiveProducts::class)($this->selectedCategories(), $limit, $afterId);
+    }
+
+    /**
+     * @return list<LiveProductCategory>
+     */
+    protected function selectedCategories(): array
+    {
+        return array_values(array_filter(array_map(LiveProductCategory::tryFrom(...), $this->categories)));
     }
 
     /**

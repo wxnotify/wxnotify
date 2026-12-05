@@ -24,3 +24,6 @@ listable() requires a catalog product with a non-empty name, or a non-blank awip
 
 ## Per-viewer map data goes through data-config, scoped to the user
 Per-viewer data on the Live map (the My places pins) goes through the server-rendered data-config scoped to auth()->user(), never a $wire method, and never carries anything but name, address, type and position.
+
+## The live product list lives in ListLiveProducts
+Supersedes the buildRows()/listable() wording above: both now live in App\Actions\Products\ListLiveProducts, the one query and row builder for the web Product Feed and GET /api/v1/products/live. The "titled only" and public-fields-only conditions belong there.
