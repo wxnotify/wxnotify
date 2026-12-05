@@ -76,6 +76,7 @@ Route::prefix('v1')->group(function (): void {
         Route::get('/alert-rule-options', AlertRuleOptionsController::class)->name('api.v1.alert-rule-options');
         Route::get('/nws-offices', NwsOfficeController::class)->name('api.v1.nws-offices');
         Route::get('/products', [ProductController::class, 'index'])->name('api.v1.products.index');
+        Route::get('/products/live', [ProductController::class, 'live'])->name('api.v1.products.live');
         Route::get('/products/{slug}', [ProductController::class, 'show'])->where('slug', '[a-z0-9-]+')->name('api.v1.products.show');
         Route::get('/product-types', [ProductController::class, 'types'])->name('api.v1.product-types');
         Route::get('/zones', ZoneController::class)->name('api.v1.zones');

@@ -58,3 +58,6 @@ A tapped push reads its alert by reference, because the push is sent before its 
 
 ## GET /products/{slug} mirrors the public page
 `GET /api/v1/products/{slug}` (`ProductController::show`, `ProductResource`) mirrors ViewProductController's 404 rule: unknown slug, or an `is_test` product when `app()->isProduction()`. Its `details` come from `GetProductDetails`, the same action the public page uses, so the page and the app cannot drift. The slug route is constrained to `[a-z0-9-]+`. The one per-user field is `alert_subject`: the subject of the caller's latest delivery of the product that is in the app's feed within the last 7 days (or null; keep the time limit, no index serves an unbounded lookup), which the app shows as the heading after a push tap.
+
+## GET /products/live is the web Product Feed for the app
+`GET /api/v1/products/live` (registered before `/products/{slug}`) answers the newest 50 rows of `ListLiveProducts`, optionally filtered by `categories[]` (`LiveProductCategory`; absent = all), with `meta.categories`. Public fields only, never the bulletin text. The app polls it every 10 seconds, so keep it cheap.
