@@ -16,7 +16,11 @@
         "laravel-best-practices",
         "testing-best-practices",
         "socialite-development",
+        "echo-development",
         "tailwindcss-development",
-        "filament-security-audit"
+        "filament-development",
+        "filament-security-audit",
+        "planning-filament",
+        "reviewing-filament-plans"
     ]
 }
