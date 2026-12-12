@@ -53,8 +53,9 @@ results, as today); the map; **Use my current position**; **Use this spot**.
 - A search result, or a current-position fix, moves the pin there and zooms in. The subscriber can then
   adjust it. Messages for a refused location permission (with **Open settings**), a failed fix, a busy
   or failed search and being offline are the ones the form shows today.
-- **Use this spot** returns the pin to the form. The address is the search result's label when the pin
-  has not moved from it; otherwise one reverse lookup. If the lookup fails the position is still
+- **Use this spot** returns the pin to the form. If the pin has not moved, the
+  address it came with is kept (the search result's label, or the form's existing address); otherwise
+  one reverse lookup. If the lookup fails the position is still
   returned, without an address.
 - A search result also fills an empty name with its first part, as today.
 - Back leaves the form as it was.
