@@ -150,7 +150,7 @@ class GetAlertsNeedingAttention
     /**
      * Active alerts that can never deliver: no notification channel at all, or only
      * phones that are dormant (signed out, or notifications off; see
-     * NotificationChannel::dormantReason(), which this query mirrors).
+     * NotificationChannel::dormantReason()).
      *
      * @return list<array<string, mixed>>
      */
@@ -159,12 +159,7 @@ class GetAlertsNeedingAttention
         return AlertRule::query()
             ->where('user_id', $user->id)
             ->where('is_active', true)
-            ->whereDoesntHave('notificationChannels', fn ($query) => $query->where(fn ($receiving) => $receiving
-                ->where('channel_type', '!=', 'mobile_push')
-                ->orWhere(fn ($phone) => $phone
-                    ->whereNotNull('device_token_hash')
-                    ->whereHas('personalAccessToken', fn ($token) => $token
-                        ->where(fn ($live) => $live->whereNull('expires_at')->orWhere('expires_at', '>', now()))))))
+            ->whereDoesntHave('notificationChannels', fn ($query) => $query->notDormant())
             ->with(['location', 'products', 'user'])
             ->withCount('notificationChannels')
             ->get()

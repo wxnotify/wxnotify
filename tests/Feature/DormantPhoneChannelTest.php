@@ -8,6 +8,7 @@ use App\Models\AlertRule;
 use App\Models\DeliveryLog;
 use App\Models\IngestedProduct;
 use App\Models\NotificationChannel;
+use App\Support\ChannelDeletionGuard;
 use App\Support\Delivery\ChannelDispatcher;
 use Illuminate\Support\Facades\Http;
 
@@ -54,3 +55,26 @@ test('delivery jobs skip a dormant phone without a log row', function (Notificat
     expect(DeliveryLog::count())->toBe(0);
     Http::assertNothingSent();
 })->with('dormant phones');
+
+test('a dormant phone does not count as another channel when one is deleted', function (string $state) {
+    $email = NotificationChannel::factory()->for($this->rule->user)->email()->create();
+    $phone = ($this->phone)()->{$state}()->create();
+    $this->rule->notificationChannels()->sync([$email->id, $phone->id]);
+
+    expect(ChannelDeletionGuard::alertsLeftWithoutChannel($email)->modelKeys())->toBe([$this->rule->id])
+        ->and(ChannelDeletionGuard::alertsKeepingOtherChannels($email))->toBe(0)
+        ->and(ChannelDeletionGuard::alertsLeftWithoutChannel($phone))->toHaveCount(0)
+        ->and(ChannelDeletionGuard::alertsKeepingOtherChannels($phone))->toBe(1);
+})->with(['signedOut', 'pushOff']);
+
+test('rolling the migration back removes signed-out phones, which older code would send to', function () {
+    $live = ($this->phone)()->create();
+    $signedOut = ($this->phone)()->signedOut()->create();
+    $email = NotificationChannel::factory()->for($this->rule->user)->email()->create();
+    $migration = require database_path('migrations/2026_12_12_000001_keep_phone_channels_when_their_token_is_deleted.php');
+
+    $migration->down();
+
+    expect(NotificationChannel::query()->orderBy('id')->pluck('id')->all())->toBe([$live->id, $email->id])
+        ->and(NotificationChannel::find($signedOut->id))->toBeNull();
+});

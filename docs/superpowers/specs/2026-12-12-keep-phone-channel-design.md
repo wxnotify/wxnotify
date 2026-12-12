@@ -44,9 +44,13 @@ Restoring alerts that have already lost a phone. Removing old dormant channels a
 
 - A phone renamed on the dashboard and then reinstalled gets a new channel.
 - A replacement phone with the same name as the one signed-out phone takes over its alerts.
+- An Android reinstall without signing out leaves the old sign-in live, so the new one may get a new channel and the
+  old one keeps the alerts; add the phone to them again.
+- The app remembers notifications for the last account that signed out with them on, not for every account.
 - A phone already signed out when this ships has nothing to remember in the app; turn notifications on once.
 
 ## Deploy
 
 One release: new code must be on every server before the migration, because the old code would push to a signed-out
 phone once its channel outlives the token. Stop the queue workers, update all servers, migrate, start them.
+Rolling the migration back deletes signed-out phones' channels, for the same reason.

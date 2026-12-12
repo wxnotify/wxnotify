@@ -4,13 +4,14 @@ namespace App\Support;
 
 use App\Models\AlertRule;
 use App\Models\NotificationChannel;
+use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
 /**
  * Which of a subscriber's alerts a deleted notification channel would leave
- * with no channel at all. The alert-to-channel link cascades on delete, so an
- * alert whose only channel is removed survives but can never deliver -- with no
+ * with no channel to deliver to. The alert-to-channel link cascades on delete, so an
+ * alert whose only working channel is removed survives but can never deliver -- with no
  * warning. An alert that also has another channel just loses this one, which is
  * what deleting it means, so it is not blocked.
  *
@@ -25,7 +26,7 @@ final class ChannelDeletionGuard
     public static function alertsLeftWithoutChannel(NotificationChannel $channel): Collection
     {
         return self::alertsUsing($channel)
-            ->has('notificationChannels', '=', 1)
+            ->whereDoesntHave('notificationChannels', self::otherThan($channel))
             ->with(['products', 'location'])
             ->orderBy('id')
             ->get();
@@ -36,7 +37,15 @@ final class ChannelDeletionGuard
      */
     public static function alertsKeepingOtherChannels(NotificationChannel $channel): int
     {
-        return self::alertsUsing($channel)->has('notificationChannels', '>', 1)->count();
+        return self::alertsUsing($channel)->whereHas('notificationChannels', self::otherThan($channel))->count();
+    }
+
+    /**
+     * Another channel that would still deliver: a dormant phone does not count.
+     */
+    private static function otherThan(NotificationChannel $channel): Closure
+    {
+        return fn (Builder $query) => $query->where('notification_channels.id', '!=', $channel->id)->notDormant();
     }
 
     private static function alertsUsing(NotificationChannel $channel): Builder

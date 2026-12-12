@@ -5,6 +5,8 @@ namespace App\Models;
 use App\Models\Concerns\BlockedDuringMaintenance;
 use Database\Factories\NotificationChannelFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -46,6 +48,22 @@ class NotificationChannel extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /**
+     * Channels that are not dormant phones: dormantReason() in SQL, so change both together.
+     *
+     * @param  Builder<NotificationChannel>  $query
+     */
+    #[Scope]
+    protected function notDormant(Builder $query): void
+    {
+        $query->where(fn (Builder $any) => $any
+            ->where($this->qualifyColumn('channel_type'), '!=', 'mobile_push')
+            ->orWhere(fn (Builder $phone) => $phone
+                ->whereNotNull($this->qualifyColumn('device_token_hash'))
+                ->whereHas('personalAccessToken', fn (Builder $token) => $token
+                    ->where(fn (Builder $live) => $live->whereNull('expires_at')->orWhere('expires_at', '>', now())))));
     }
 
     public function personalAccessToken(): BelongsTo
