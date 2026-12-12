@@ -5,10 +5,9 @@ namespace App\Actions\Channels;
 use App\Models\NotificationChannel;
 use App\Models\User;
 use Laravel\Sanctum\PersonalAccessToken;
-use Spatie\Activitylog\Support\CauserResolver;
 
 /**
- * Turns push off for one phone: removes the channel its app token registered. Nothing to do (and
+ * Turns push off for one phone: its channel stays on its alerts with no push token. Nothing to do (and
  * no error) when the phone never registered or already unregistered.
  */
 class UnregisterMobilePushDevice
@@ -19,6 +18,6 @@ class UnregisterMobilePushDevice
             ->where('user_id', $user->id)
             ->where('personal_access_token_id', $accessToken->id)
             ->get()
-            ->each(fn (NotificationChannel $channel) => app(CauserResolver::class)->withCauser($user, fn () => $channel->delete()));
+            ->each(fn (NotificationChannel $channel) => app(DetachMobilePushDevice::class)($channel));
     }
 }

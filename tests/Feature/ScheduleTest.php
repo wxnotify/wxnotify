@@ -41,7 +41,7 @@ test('expired app sign-ins are pruned daily so their device channels go with the
         ->and($event->expression)->toBe('0 0 * * *');
 });
 
-test('pruning expired tokens removes an expired app token and its device channel but keeps a live one', function () {
+test('pruning expired tokens removes an expired app token, leaving its device channel signed out', function () {
     $user = User::factory()->create();
     $expired = $user->createToken('Old phone', ['app'], now()->subDays(3))->accessToken;
     $live = $user->createToken('New phone', ['app'], now()->addDays(30))->accessToken;
@@ -51,9 +51,9 @@ test('pruning expired tokens removes an expired app token and its device channel
     Artisan::call('sanctum:prune-expired', ['--hours' => 24]);
 
     expect(PersonalAccessToken::find($expired->id))->toBeNull()
-        ->and(NotificationChannel::find($expiredChannel->id))->toBeNull()
+        ->and($expiredChannel->fresh()->dormantReason())->toBe('signed_out')
         ->and(PersonalAccessToken::find($live->id))->not->toBeNull()
-        ->and(NotificationChannel::find($liveChannel->id))->not->toBeNull();
+        ->and($liveChannel->fresh()->dormantReason())->toBeNull();
 });
 
 test('failed jobs, including failed broadcasts, are pruned after a week', function () {

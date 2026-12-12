@@ -278,20 +278,15 @@ test('every phone push still names the old builds\' foreground-push event with a
     });
 })->with(['ios', 'android']);
 
-test('the prune job deletes the channel that still holds the failed token and keeps the delivery log', function () {
-    $log = DeliveryLog::create([
-        'user_id' => $this->channel->user_id,
-        'notification_channel_id' => $this->channel->id,
-        'channel_type' => 'mobile_push',
-        'status' => 'failure',
-        'dispatched_at' => now(),
-    ]);
+test('the prune job drops the dead push token and keeps the channel on its alerts', function () {
+    $rule = AlertRule::factory()->for($this->channel->user)->create();
+    $rule->notificationChannels()->attach($this->channel->id);
 
     (new PruneMobilePushChannel($this->channel->id, sha1('device-token-1')))->handle();
 
-    expect(NotificationChannel::find($this->channel->id))->toBeNull()
-        ->and($log->fresh())->not->toBeNull()
-        ->and($log->fresh()->notification_channel_id)->toBeNull();
+    expect($this->channel->fresh()->dormantReason())->toBe('off')
+        ->and($this->channel->fresh()->config)->toBe(['platform' => 'android'])
+        ->and($rule->notificationChannels()->count())->toBe(1);
 });
 
 test('the prune job spares a channel whose phone registered a new token meanwhile', function () {

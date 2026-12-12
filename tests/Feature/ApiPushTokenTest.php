@@ -56,14 +56,18 @@ test('a rule that already uses the channel keeps using it after a token refresh'
     expect(DB::table('alert_rule_notification_channel')->where('notification_channel_id', $channel->id)->count())->toBe(1);
 });
 
-test('a phone handed to another account stops receiving the old account\'s alerts', function () {
+test('a phone handed to another account stops receiving the old account\'s alerts, which keep the channel', function () {
     $other = User::factory()->create();
     $stale = NotificationChannel::factory()->for($other)->mobilePush('fcm-token-1')->create();
+    $rule = AlertRule::factory()->for($other)->create();
+    $rule->notificationChannels()->attach($stale->id);
 
     pushRegister($this)->assertNoContent();
 
-    expect(NotificationChannel::find($stale->id))->toBeNull()
-        ->and(NotificationChannel::query()->where('channel_type', 'mobile_push')->sole()->user_id)->toBe($this->user->id);
+    expect($stale->fresh()->dormantReason())->toBe('signed_out')
+        ->and($stale->fresh()->config)->not->toHaveKey('fcm_token')
+        ->and($stale->fresh()->device_token_hash)->toBeNull()
+        ->and($rule->notificationChannels()->pluck('notification_channels.id')->all())->toBe([$stale->id]);
 });
 
 test('an older sign-in of the same account on the same phone gives up its channel', function () {
@@ -73,8 +77,7 @@ test('an older sign-in of the same account on the same phone gives up its channe
 
     pushRegister($this)->assertNoContent();
 
-    expect(NotificationChannel::find($stale->id))->toBeNull()
-        ->and(NotificationChannel::query()->where('channel_type', 'mobile_push')->count())->toBe(1);
+    expect($stale->fresh()->dormantReason())->toBe('signed_out');
 });
 
 test('the request is validated', function (array $body) {
@@ -100,13 +103,18 @@ test('an FCM-shaped token is accepted', function (string $token) {
     'a colon-separated token' => ['dXyz123abc:APA91bHun4MxP5egoKMwt2KZFBaFUH-1RYqx_example-token'],
 ]);
 
-test('unregistering removes the calling token\'s channel and is repeatable', function () {
+test('unregistering keeps the channel on its alerts, with no push token, and is repeatable', function () {
     pushRegister($this)->assertNoContent();
+    $channel = NotificationChannel::query()->where('channel_type', 'mobile_push')->sole();
+    $rule = AlertRule::factory()->for($this->user)->create();
+    $rule->notificationChannels()->attach($channel->id);
 
     $this->withToken($this->bearer)->deleteJson('/api/v1/push-token')->assertNoContent();
     $this->withToken($this->bearer)->deleteJson('/api/v1/push-token')->assertNoContent();
 
-    expect(NotificationChannel::query()->where('channel_type', 'mobile_push')->count())->toBe(0);
+    expect($channel->fresh()->dormantReason())->toBe('off')
+        ->and($channel->fresh()->config)->toBe(['platform' => 'android'])
+        ->and($rule->notificationChannels()->count())->toBe(1);
 });
 
 test('unregistering leaves other devices alone', function () {
@@ -117,15 +125,37 @@ test('unregistering leaves other devices alone', function () {
     $this->app['auth']->forgetGuards();
     $this->withToken($this->bearer)->deleteJson('/api/v1/push-token')->assertNoContent();
 
-    expect(NotificationChannel::query()->where('channel_type', 'mobile_push')->sole()->label)->toBe('iPad');
+    expect(NotificationChannel::query()->where('channel_type', 'mobile_push')->get()->mapWithKeys(fn (NotificationChannel $channel): array => [$channel->label => $channel->dormantReason()])->all())
+        ->toEqual(['Pixel 9' => 'off', 'iPad' => null]);
 });
 
-test('signing out or revoking a device removes its channel', function () {
-    pushRegister($this)->assertNoContent();
+function registeredRulePhone($test): array
+{
+    pushRegister($test)->assertNoContent();
+    $channel = NotificationChannel::query()->where('channel_type', 'mobile_push')->sole();
+    $rule = AlertRule::factory()->for($test->user)->create();
+    $rule->notificationChannels()->attach($channel->id);
+
+    return [$channel, $rule];
+}
+
+test('signing out or revoking a device keeps its channel on its alerts, signed out', function () {
+    [$channel, $rule] = registeredRulePhone($this);
 
     $this->withToken($this->bearer)->deleteJson('/api/v1/auth/token')->assertNoContent();
 
-    expect(NotificationChannel::query()->where('channel_type', 'mobile_push')->count())->toBe(0);
+    expect($channel->fresh()->dormantReason())->toBe('signed_out')
+        ->and($rule->notificationChannels()->count())->toBe(1);
+});
+
+test('pruning expired sign-ins keeps the phone\'s channel', function () {
+    [$channel, $rule] = registeredRulePhone($this);
+    $this->accessToken->accessToken->fresh()->forceFill(['expires_at' => now()->subDays(2)])->save();
+
+    $this->artisan('sanctum:prune-expired --hours=24')->assertSuccessful();
+
+    expect($channel->fresh()->personal_access_token_id)->toBeNull()
+        ->and($rule->notificationChannels()->count())->toBe(1);
 });
 
 test('requests without the app ability are refused', function () {

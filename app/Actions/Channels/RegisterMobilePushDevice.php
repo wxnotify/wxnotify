@@ -32,7 +32,7 @@ class RegisterMobilePushDevice
                 ->orWhere('personal_access_token_id', '!=', $accessToken->id))
             ->with('user')
             ->get()
-            ->each(fn (NotificationChannel $stale) => $resolver->withCauser($stale->user, fn () => $stale->delete()));
+            ->each(fn (NotificationChannel $stale) => app(DetachMobilePushDevice::class)($stale, releaseToken: true));
 
         $channel = null;
 

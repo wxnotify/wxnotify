@@ -75,7 +75,7 @@ test('a device channel can be renamed and the rename touches nothing else', func
         ->config->toBe(['fcm_token' => 'keep-this-token', 'platform' => 'android']);
 });
 
-test('removing the access token removes the device channel and its rule links', function () {
+test('removing the access token keeps the device channel and its rule links, signed out', function () {
     $user = User::factory()->create();
     $accessToken = $user->createToken('Pixel 9', ['app'])->accessToken;
     $channel = NotificationChannel::factory()->for($user)->mobilePush()->create(['personal_access_token_id' => $accessToken->id]);
@@ -84,6 +84,6 @@ test('removing the access token removes the device channel and its rule links', 
 
     $accessToken->delete();
 
-    expect(NotificationChannel::find($channel->id))->toBeNull()
-        ->and(DB::table('alert_rule_notification_channel')->where('notification_channel_id', $channel->id)->count())->toBe(0);
+    expect($channel->fresh()->dormantReason())->toBe('signed_out')
+        ->and(DB::table('alert_rule_notification_channel')->where('notification_channel_id', $channel->id)->count())->toBe(1);
 });
