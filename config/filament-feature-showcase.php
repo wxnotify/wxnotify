@@ -6,7 +6,7 @@
  */
 return [
 
-    'current' => '0.0.23',
+    'current' => '0.0.24',
 
     // The nullable JSON column on users, and the key in it, that records the last version seen.
     'user_column' => 'preferences',
@@ -18,6 +18,22 @@ return [
 
     // Keyed by version, one entry per release.
     'changelog' => [
+
+        '0.0.24' => [
+            'title' => 'Simpler View Product page',
+            'features' => [
+                [
+                    'icon' => 'heroicon-o-document-text',
+                    'title' => 'Original layout switch removed',
+                    'description' => 'The public View Product page no longer has the "Original layout" switch. Product text is always shown in the easy-to-read layout, with wrapped lines rejoined. Stored products are unchanged.',
+                ],
+                [
+                    'icon' => 'heroicon-o-arrow-up-circle',
+                    'title' => 'Upgrading',
+                    'description' => 'No database migration or new settings. Update your containers as usual.',
+                ],
+            ],
+        ],
 
         '0.0.23' => [
             'title' => 'Laravel update',
