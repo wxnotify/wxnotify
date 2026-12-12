@@ -7,19 +7,13 @@
     <meta name="robots" content="{{ $product->is_test ? 'noindex,nofollow' : 'index,follow' }}">
     <link rel="canonical" href="{{ $product->viewUrl() }}">
     {{-- The page loads no scripts (it is cached as a static page), so the collapsible Product details section is a native <details> element. --}}
-    {{-- The Original layout switch is CSS only: the checkbox and both text blocks must stay siblings. --}}
     <style>
         details.fi-section > summary { cursor: pointer; list-style: none; }
         details.fi-section > summary::-webkit-details-marker { display: none; }
         details.fi-section > summary .product-details-chevron { flex: none; margin-inline-start: auto; transition: transform 150ms; }
         details.fi-section[open] > summary .product-details-chevron { transform: rotate(180deg); }
 
-        pre.product-text-reading, pre.product-text-original { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; }
-        .original-layout-toggle + label { margin-inline-start: 0.5rem; }
-        .original-layout-toggle ~ pre { margin-top: 0.75rem; }
-        .product-text-original { display: none; }
-        .original-layout-toggle:checked ~ .product-text-reading { display: none; }
-        .original-layout-toggle:checked ~ .product-text-original { display: block; }
+        pre.product-text-reading { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; }
     </style>
 @endsection
 
@@ -70,16 +64,6 @@
     </details>
 
     <x-filament::section heading="Product text" class="mt-6">
-        @if ($reading['has_original'])
-            {{-- autocomplete="off" stops a browser restoring the tick on reload: the page always opens on the reading text. --}}
-            <input type="checkbox" id="original-layout" class="original-layout-toggle fi-checkbox-input" autocomplete="off">
-            <label for="original-layout" class="text-sm font-medium text-gray-950 dark:text-white">Original layout</label>
-        @endif
-
         <pre class="product-text-reading overflow-x-auto font-mono text-xs leading-relaxed whitespace-pre-wrap text-gray-950 dark:text-white">{{ $reading['reading_text'] }}</pre>
-
-        @if ($reading['has_original'])
-            <pre class="product-text-original overflow-x-auto font-mono text-xs leading-relaxed whitespace-pre-wrap text-gray-950 dark:text-white">{{ \App\Support\ReflowBulletin::normaliseLineEndings($reading['text']) }}</pre>
-        @endif
     </x-filament::section>
 @endsection

@@ -228,57 +228,30 @@ function pageTextBlocks(string $html): array
     return array_combine($blocks[1], $blocks[2]);
 }
 
-test('a text product shows the reading text first, with the original layout behind a CSS-only switch', function () {
-    $product = pageProduct(['text' => "FXUS64 KEWX 200625\nAFDEWX\n\n".PAGE_WRAPPED_FIRST_LINE."\n".PAGE_WRAPPED_SECOND_LINE."\n"]);
+test('a text product shows only its reading text, with no layout switch', function () {
+    $product = pageProduct(['text' => "FXUS64 KEWX 200625\r\r\nAFDEWX\r\r\n\r\r\n".PAGE_WRAPPED_FIRST_LINE."\r\r\n".PAGE_WRAPPED_SECOND_LINE."\r\r\n"]);
 
     $response = $this->get(route('view-product.show', $product->view_slug))->assertOk();
     $html = $response->getContent();
     $blocks = pageTextBlocks($html);
 
-    expect(array_keys($blocks))->toBe(['product-text-reading', 'product-text-original'])
+    expect(array_keys($blocks))->toBe(['product-text-reading'])
         ->and($blocks['product-text-reading'])->toContain(PAGE_WRAPPED_FIRST_LINE.' '.PAGE_WRAPPED_SECOND_LINE)
-        ->and($blocks['product-text-original'])->toContain(PAGE_WRAPPED_FIRST_LINE."\n".PAGE_WRAPPED_SECOND_LINE);
+        ->and($html)->not->toContain('type="checkbox"')
+        ->not->toContain('Original layout')
+        ->not->toContain('original-layout');
 
-    // The checkbox precedes both blocks (the sibling selectors need that), starts unchecked and has a label.
-    expect($html)
-        ->toMatch('/<input type="checkbox" id="original-layout" class="original-layout-toggle fi-checkbox-input" autocomplete="off">\s*<label for="original-layout"[^>]*>\s*Original layout\s*<\/label>\s*<pre class="product-text-reading/')
-        ->toContain('.product-text-original { display: none; }')
-        ->toContain('.original-layout-toggle:checked ~ .product-text-reading { display: none; }')
-        ->toContain('.original-layout-toggle:checked ~ .product-text-original { display: block; }');
-
-    // The only script is the layout's inline theme script: the switch needs none.
+    // The only script is the layout's inline theme script.
     expect(substr_count($html, '<script'))->toBe(1)
         ->and($response->headers->get('Cache-Control'))->toContain('public')->toContain('max-age=31536000')->toContain('immutable');
 });
 
-test('the original layout block prints AWIPS CR CR LF line endings as one break each', function () {
-    $product = pageProduct(['text' => "FXUS64 KEWX 200625\r\r\nAFDEWX\r\r\n\r\r\n".PAGE_WRAPPED_FIRST_LINE."\r\r\n".PAGE_WRAPPED_SECOND_LINE."\r\r\n"]);
-
-    $blocks = pageTextBlocks($this->get(route('view-product.show', $product->view_slug))->assertOk()->getContent());
-
-    expect($blocks['product-text-original'])->toBe("FXUS64 KEWX 200625\nAFDEWX\n\n".PAGE_WRAPPED_FIRST_LINE."\n".PAGE_WRAPPED_SECOND_LINE."\n")
-        ->and($blocks['product-text-reading'])->toContain(PAGE_WRAPPED_FIRST_LINE.' '.PAGE_WRAPPED_SECOND_LINE);
-});
-
-test('a product with nothing to reflow has one text block and no switch', function () {
-    $product = pageProduct();
-
-    $html = $this->get(route('view-product.show', $product->view_slug))->assertOk()->getContent();
-
-    expect(array_keys(pageTextBlocks($html)))->toBe(['product-text-reading'])
-        ->and($html)->not->toContain('type="checkbox"')
-        ->not->toContain('Original layout');
-});
-
-test('markup in the text is escaped in both the reading and the original block', function () {
+test('markup in the text is escaped', function () {
     $product = pageProduct(['text' => PAGE_WRAPPED_FIRST_LINE."\n".'of <script>alert(1)</script> showers and storms across the region.'."\n"]);
 
     $html = $this->get(route('view-product.show', $product->view_slug))->assertOk()->getContent();
-    $blocks = pageTextBlocks($html);
 
-    expect($blocks)->toHaveCount(2)
-        ->and($blocks['product-text-reading'])->toContain('&lt;script&gt;alert(1)&lt;/script&gt;')
-        ->and($blocks['product-text-original'])->toContain('&lt;script&gt;alert(1)&lt;/script&gt;')
+    expect(pageTextBlocks($html)['product-text-reading'])->toContain('&lt;script&gt;alert(1)&lt;/script&gt;')
         ->and($html)->not->toContain('<script>alert(1)');
 });
 
@@ -300,17 +273,14 @@ test('a CAP product shows its readable text and never XML', function () {
         ->and($html)->not->toContain('&lt;alert')
         ->not->toContain('<alert')
         ->not->toContain('&lt;?xml')
-        ->not->toContain('<?xml')
-        ->not->toContain('type="checkbox"');
+        ->not->toContain('<?xml');
 });
 
-test('both product text blocks are set in a monospace font and the switch label is spaced from its checkbox', function () {
+test('the product text is set in a monospace font', function () {
     $product = pageProduct();
 
     $html = $this->get(route('view-product.show', $product->view_slug))->assertOk()->getContent();
 
     // The compiled theme leaves --font-mono empty on this page, so the font-mono utility alone does nothing.
-    expect($html)
-        ->toContain('pre.product-text-reading, pre.product-text-original { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; }')
-        ->toContain('.original-layout-toggle + label { margin-inline-start: 0.5rem; }');
+    expect($html)->toContain('pre.product-text-reading { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; }');
 });
