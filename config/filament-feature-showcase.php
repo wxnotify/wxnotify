@@ -6,7 +6,7 @@
  */
 return [
 
-    'current' => '0.0.24',
+    'current' => '0.0.25',
 
     // The nullable JSON column on users, and the key in it, that records the last version seen.
     'user_column' => 'preferences',
@@ -18,6 +18,42 @@ return [
 
     // Keyed by version, one entry per release.
     'changelog' => [
+
+        '0.0.25' => [
+            'title' => 'Phones stay on their alerts after sign-out',
+            'features' => [
+                [
+                    'icon' => 'heroicon-o-device-phone-mobile',
+                    'title' => 'Signing out keeps your phone on its alerts',
+                    'description' => 'Signing out, an expired sign-in or signing the phone out from the dashboard no longer removes it from alert rules. It receives nothing until it signs in again, then reconnects by itself. Turning notifications off in the app keeps it on your alerts too.',
+                ],
+                [
+                    'icon' => 'heroicon-o-signal-slash',
+                    'title' => 'Signed-out phones are marked',
+                    'description' => 'The dashboard and app show "signed out" or "notifications off", and "Needs attention" flags alerts that only go to such a phone. Deleting a channel now warns you if the only other one is such a phone.',
+                ],
+                [
+                    'icon' => 'heroicon-o-bell-alert',
+                    'title' => 'Alerts that already lost a phone',
+                    'description' => 'These are not restored. Add the phone to them again once.',
+                ],
+                [
+                    'icon' => 'heroicon-o-arrow-path',
+                    'title' => 'Mobile app',
+                    'description' => 'A newer app build also turns notifications back on when you sign in again.',
+                ],
+                [
+                    'icon' => 'heroicon-o-arrow-up-circle',
+                    'title' => 'Upgrading (database migration)',
+                    'description' => 'Stop the queue service before you update (docker compose stop queue, on server D in a four-server setup). Then update as usual and run the migration. Do not start queue again until every server is on 0.0.25 and the migration has run. No new settings.',
+                ],
+                [
+                    'icon' => 'heroicon-o-arrow-uturn-left',
+                    'title' => 'Going back to an older version',
+                    'description' => 'Roll the migration back first, while still on 0.0.25. This removes signed-out phones, which older versions would otherwise send alerts to.',
+                ],
+            ],
+        ],
 
         '0.0.24' => [
             'title' => 'Simpler View Product page',
