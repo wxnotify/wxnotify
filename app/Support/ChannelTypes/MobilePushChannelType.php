@@ -76,11 +76,13 @@ class MobilePushChannelType implements ChannelType
 
     public function displaySummary(NotificationChannel $record): string
     {
-        return match ($record->config['platform'] ?? null) {
+        $platform = match ($record->config['platform'] ?? null) {
             'android' => 'Android device',
             'ios' => 'iPhone',
-            default => '—',
+            default => null,
         };
+
+        return $platform === null ? '—' : $platform.$record->dormantSuffix();
     }
 
     public function destinationLabel(): string

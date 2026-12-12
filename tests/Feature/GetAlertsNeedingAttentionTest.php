@@ -359,3 +359,25 @@ test('the number of queries does not grow with the number of problems', function
     // Two is the smallest set that has both an active and an inactive alert.
     expect($count(8))->toBe($count(2));
 });
+
+test('an alert that only goes to dormant phones is reported as unable to deliver', function () {
+    $signedOut = NotificationChannel::factory()->for($this->user)->mobilePush()->signedOut()->create();
+    $off = NotificationChannel::factory()->for($this->user)->mobilePush()->pushOff()->create();
+    $alert = attentionAlert($this->user, [$signedOut, $off], ['name' => 'Phone only']);
+
+    expect(attentionRows($this->user))->toHaveCount(1)
+        ->and(attentionRows($this->user)[0])->toMatchArray([
+            'kind' => 'alert_no_channel',
+            'subject' => 'Phone only',
+            'detail' => "only goes to a phone that is signed out or has notifications off, so it can't deliver — sign in on that phone or add another channel",
+            'target' => ['type' => 'alert', 'id' => $alert->id],
+        ]);
+});
+
+test('a dormant phone beside a channel that works is not reported', function () {
+    $phone = NotificationChannel::factory()->for($this->user)->mobilePush()->signedOut()->create();
+    attentionAlert($this->user, [$phone, NotificationChannel::factory()->for($this->user)->create()]);
+    attentionAlert($this->user, [NotificationChannel::factory()->for($this->user)->mobilePush()->create()]);
+
+    expect(attentionRows($this->user))->toBe([]);
+});

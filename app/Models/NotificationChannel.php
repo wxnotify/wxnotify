@@ -73,6 +73,26 @@ class NotificationChannel extends Model
         return blank($this->device_token_hash) ? 'off' : null;
     }
 
+    /** " (signed out)" or " (notifications off)" for a dormant phone, else nothing. */
+    public function dormantSuffix(): string
+    {
+        return match ($this->dormantReason()) {
+            'signed_out' => ' (signed out)',
+            'off' => ' (notifications off)',
+            default => '',
+        };
+    }
+
+    /** The name a channel picker shows. */
+    public function pickerLabel(): string
+    {
+        if ($this->dormantReason() !== null) {
+            return $this->label.$this->dormantSuffix();
+        }
+
+        return $this->isVerified() ? (string) $this->label : "{$this->label} (unverified)";
+    }
+
     public function isVerified(): bool
     {
         return $this->verified_at !== null;

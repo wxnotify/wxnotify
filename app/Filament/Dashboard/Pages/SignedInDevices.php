@@ -69,7 +69,7 @@ class SignedInDevices extends Page implements HasTable
                     ->color('danger')
                     ->requiresConfirmation()
                     ->modalHeading('Sign this device out?')
-                    ->modalDescription('The app on this device is signed out the next time it contacts WxNotify. The phone also stops receiving alerts and is removed from the alert rules that use it.')
+                    ->modalDescription('The app on this device is signed out the next time it contacts WxNotify. The phone stays on your alert rules but receives nothing until it signs in again.')
                     ->disabled(fn (): bool => app(ImpersonateManager::class)->isImpersonating())
                     ->tooltip(fn (): ?string => app(ImpersonateManager::class)->isImpersonating()
                         ? 'Not available while impersonating a subscriber'

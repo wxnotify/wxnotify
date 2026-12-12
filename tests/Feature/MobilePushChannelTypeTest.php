@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\Alerts\BuildAlertRuleOptions;
 use App\Enums\ChannelTransport;
 use App\Filament\Dashboard\Resources\NotificationChannels\Pages\ListNotificationChannels;
 use App\Models\AlertRule;
@@ -36,7 +37,7 @@ test('a device channel cannot be built by hand', function () {
 })->throws(LogicException::class);
 
 test('the destination shows only the platform, never the token', function (string $platform, string $summary) {
-    $channel = NotificationChannel::factory()->mobilePush('super-secret-fcm-token', $platform)->make();
+    $channel = NotificationChannel::factory()->mobilePush('super-secret-fcm-token', $platform)->create();
 
     $shown = app(ChannelTypeRegistry::class)->find('mobile_push')->displaySummary($channel);
 
@@ -87,3 +88,15 @@ test('removing the access token keeps the device channel and its rule links, sig
     expect($channel->fresh()->dormantReason())->toBe('signed_out')
         ->and(DB::table('alert_rule_notification_channel')->where('notification_channel_id', $channel->id)->count())->toBe(1);
 });
+
+test('a dormant phone says so wherever it is listed or picked', function (string $state, string $suffix) {
+    $user = User::factory()->create();
+    $channel = NotificationChannel::factory()->for($user)->mobilePush(platform: 'ios')->{$state}()->create(['label' => 'My phone']);
+
+    expect(app(ChannelTypeRegistry::class)->find('mobile_push')->displaySummary($channel))->toBe("iPhone ({$suffix})")
+        ->and($channel->pickerLabel())->toBe("My phone ({$suffix})")
+        ->and(collect(app(BuildAlertRuleOptions::class)($user)['channels'])->firstWhere('id', $channel->id)['label'])->toBe("My phone ({$suffix})");
+})->with([
+    'signed out' => ['signedOut', 'signed out'],
+    'notifications off' => ['pushOff', 'notifications off'],
+]);

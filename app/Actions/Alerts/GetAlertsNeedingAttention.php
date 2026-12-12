@@ -148,9 +148,9 @@ class GetAlertsNeedingAttention
     }
 
     /**
-     * Active alerts that have no notification channel at all, so they can never
-     * deliver. Typically a rule whose only channel was a phone that signed out,
-     * was revoked or was pruned: the database cascade removes that link silently.
+     * Active alerts that can never deliver: no notification channel at all, or only
+     * phones that are dormant (signed out, or notifications off; see
+     * NotificationChannel::dormantReason(), which this query mirrors).
      *
      * @return list<array<string, mixed>>
      */
@@ -159,15 +159,23 @@ class GetAlertsNeedingAttention
         return AlertRule::query()
             ->where('user_id', $user->id)
             ->where('is_active', true)
-            ->whereDoesntHave('notificationChannels')
+            ->whereDoesntHave('notificationChannels', fn ($query) => $query->where(fn ($receiving) => $receiving
+                ->where('channel_type', '!=', 'mobile_push')
+                ->orWhere(fn ($phone) => $phone
+                    ->whereNotNull('device_token_hash')
+                    ->whereHas('personalAccessToken', fn ($token) => $token
+                        ->where(fn ($live) => $live->whereNull('expires_at')->orWhere('expires_at', '>', now()))))))
             ->with(['location', 'products', 'user'])
+            ->withCount('notificationChannels')
             ->get()
             ->sortBy(fn (AlertRule $alert): string => mb_strtolower($alert->displayName()))
             ->map(fn (AlertRule $alert): array => [
                 'kind' => 'alert_no_channel',
                 'severity' => 'danger',
                 'subject' => $alert->displayName(),
-                'detail' => "has no notification channel, so it can't deliver — add a channel to it",
+                'detail' => $alert->notification_channels_count === 0
+                    ? "has no notification channel, so it can't deliver — add a channel to it"
+                    : "only goes to a phone that is signed out or has notifications off, so it can't deliver — sign in on that phone or add another channel",
                 'target' => ['type' => 'alert', 'id' => $alert->id],
             ])
             ->values()

@@ -244,7 +244,7 @@ class AlertRuleForm
             ->required()
             ->options(fn (): array => auth()->user()->notificationChannels()->get()
                 ->mapWithKeys(fn (NotificationChannel $channel): array => [
-                    $channel->id => $channel->isVerified() ? $channel->label : "{$channel->label} (unverified)",
+                    $channel->id => $channel->pickerLabel(),
                 ])
                 ->all())
             ->helperText('A channel can\'t actually deliver until it\'s verified — add one here and finish confirming it from Notification Channels.')

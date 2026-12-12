@@ -83,7 +83,7 @@ class BuildAlertRuleOptions
             'push_sounds' => PushSounds::options(),
             'channels' => $user->notificationChannels()->orderBy('label')->orderBy('id')->get()->map(fn (NotificationChannel $channel): array => [
                 'id' => $channel->id,
-                'label' => $channel->label,
+                'label' => $channel->label.$channel->dormantSuffix(),
                 'type' => $channel->channel_type,
                 'type_label' => $registry->find($channel->channel_type)?->label() ?? $channel->channel_type,
                 'verified' => $channel->isVerified(),
