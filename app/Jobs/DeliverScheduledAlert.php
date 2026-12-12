@@ -79,6 +79,11 @@ class DeliverScheduledAlert implements ShouldQueue
             return;
         }
 
+        // A signed-out phone, or one with notifications off, stays on the rule: nothing to send or record.
+        if ($channel->dormantReason() !== null) {
+            return;
+        }
+
         if (! $rule->is_active) {
             DeliveryLog::create([
                 'alert_rule_id' => $rule->id,

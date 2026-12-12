@@ -137,6 +137,11 @@ class DeliverWeatherAlert implements ShouldBeUnique, ShouldQueue
             return;
         }
 
+        // A signed-out phone, or one with notifications off, stays on the rule: nothing to send or record.
+        if ($channel->dormantReason() !== null) {
+            return;
+        }
+
         $product = IngestedProduct::find($this->ingestedProductId);
 
         if ($product === null) {

@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Laravel\Sanctum\PersonalAccessToken;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
 
@@ -45,6 +46,31 @@ class NotificationChannel extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function personalAccessToken(): BelongsTo
+    {
+        return $this->belongsTo(PersonalAccessToken::class);
+    }
+
+    /**
+     * Why a phone's channel is dormant: `signed_out` (no app token, or an expired one), else `off` (no push
+     * token). Null for a live phone and for every other type. A dormant channel stays on its alerts and is sent
+     * nothing until the phone registers again.
+     */
+    public function dormantReason(): ?string
+    {
+        if ($this->channel_type !== 'mobile_push') {
+            return null;
+        }
+
+        $token = $this->personalAccessToken;
+
+        if ($token === null || $token->expires_at?->isPast()) {
+            return 'signed_out';
+        }
+
+        return blank($this->device_token_hash) ? 'off' : null;
     }
 
     public function isVerified(): bool

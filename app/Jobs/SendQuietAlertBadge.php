@@ -47,7 +47,7 @@ class SendQuietAlertBadge implements ShouldBeUniqueUntilProcessing, ShouldQueue
             $channel = NotificationChannel::query()->find($this->channelId);
 
             // Only an iPhone: Android gets no push for a held alert.
-            if ($channel?->channel_type !== 'mobile_push' || ($channel->config['platform'] ?? null) !== 'ios') {
+            if ($channel?->channel_type !== 'mobile_push' || ($channel->config['platform'] ?? null) !== 'ios' || $channel->dormantReason() !== null) {
                 return;
             }
 

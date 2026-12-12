@@ -52,12 +52,42 @@ class NotificationChannelFactory extends Factory
     {
         $token ??= 'fcm-token-'.fake()->unique()->uuid();
 
-        return $this->state(fn () => [
+        // A real phone channel belongs to a signed-in app token; without one it is dormant.
+        return $this->afterCreating(function (NotificationChannel $channel): void {
+            if ($channel->personal_access_token_id === null) {
+                $accessToken = $channel->user->createToken($channel->label, ['app'])->accessToken;
+                $channel->forceFill(['personal_access_token_id' => $accessToken->id])->saveQuietly();
+            }
+        })->state(fn () => [
             'channel_type' => 'mobile_push',
             'label' => 'Pixel 9',
             'apprise_url' => null,
             'config' => ['fcm_token' => $token, 'platform' => $platform],
             'device_token_hash' => hash('sha256', $token),
+        ]);
+    }
+
+    /**
+     * A phone channel (chain after mobilePush()) whose app sign-in is gone.
+     */
+    public function signedOut(): static
+    {
+        return $this->afterCreating(function (NotificationChannel $channel): void {
+            $accessToken = $channel->personalAccessToken;
+            $channel->forceFill(['personal_access_token_id' => null])->saveQuietly();
+            $accessToken?->delete();
+            $channel->unsetRelation('personalAccessToken');
+        });
+    }
+
+    /**
+     * A phone channel (chain after mobilePush()) with notifications turned off: no push token.
+     */
+    public function pushOff(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'config' => ['platform' => $attributes['config']['platform']],
+            'device_token_hash' => null,
         ]);
     }
 

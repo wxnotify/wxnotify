@@ -33,6 +33,10 @@ class ChannelDispatcher
     /**
      * The same refusal for a phone type, whose destination is a number.
      */
+    public const SIGNED_OUT_REFUSAL = 'This phone is signed out of the app.';
+
+    public const PUSH_OFF_REFUSAL = 'Notifications are turned off on this phone.';
+
     public const PENDING_DELETION_REFUSAL = 'This account is scheduled for deletion.';
 
     public const UNCONFIRMED_NUMBER_REFUSAL = 'This number has not been confirmed yet.';
@@ -109,6 +113,12 @@ class ChannelDispatcher
 
         if ($channel->user !== null && ! $channel->user->meetsChannelTier($type->slug())) {
             return self::TIER_REFUSAL;
+        }
+
+        $dormant = $channel->dormantReason();
+
+        if ($dormant !== null) {
+            return $dormant === 'signed_out' ? self::SIGNED_OUT_REFUSAL : self::PUSH_OFF_REFUSAL;
         }
 
         if (! $channel->isVerified() && ($meta['type'] ?? null) !== 'confirmation') {
