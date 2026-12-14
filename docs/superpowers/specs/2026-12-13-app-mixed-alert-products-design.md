@@ -27,8 +27,9 @@ App only (`wxnotify-mobile`). The API already returns `product_settings` per pro
 - When at least one product not already on the alert is ticked, "Matching for new products" appears, with the usual
   mode choice and its fields (locations, NWS office, or counties and zones). It is required then.
 - The modes offered are those every added product allows.
-- On Save the app sends `product_settings`: each kept product's entry as it was read (including subject line and, for
-  SPC & WPC, risk levels), plus one entry per added product using the chosen matching.
+- On Save, if the products changed, the app sends `product_settings`: each kept product's entry as it was read
+  (including, for SPC & WPC, risk levels), plus one entry per added product using the chosen matching. Subject lines
+  are left out, so the server keeps the stored ones. If the products did not change, no product data is sent.
 - A product unticked and ticked again before saving counts as kept and gets its old settings back.
 - At least one product is required.
 
