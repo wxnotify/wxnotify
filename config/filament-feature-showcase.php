@@ -6,7 +6,7 @@
  */
 return [
 
-    'current' => '0.0.25',
+    'current' => '0.0.26',
 
     // The nullable JSON column on users, and the key in it, that records the last version seen.
     'user_column' => 'preferences',
@@ -18,6 +18,37 @@ return [
 
     // Keyed by version, one entry per release.
     'changelog' => [
+
+        '0.0.26' => [
+            'title' => 'Current Days 4-8 outlook',
+            'features' => [
+                [
+                    'icon' => 'heroicon-o-bolt',
+                    'title' => 'Days 4-8 outlook is current again',
+                    'description' => 'SPC moved these files, so the Severe Weather Outlook Report was showing an outlook weeks old, with a map marked "No Longer Valid". The data, map and link now come from the new address.',
+                ],
+                [
+                    'icon' => 'heroicon-o-map',
+                    'title' => 'New map',
+                    'description' => 'The SPC Days 4-8 map is now an animation that steps through the days. Some email apps show only the first one.',
+                ],
+                [
+                    'icon' => 'heroicon-o-clock',
+                    'title' => 'Out-of-date outlooks',
+                    'description' => 'An outlook whose valid dates have passed is now shown as not available.',
+                ],
+                [
+                    'icon' => 'heroicon-o-envelope',
+                    'title' => 'Past reports',
+                    'description' => 'Reports already sent keep the old outlook.',
+                ],
+                [
+                    'icon' => 'heroicon-o-arrow-up-circle',
+                    'title' => 'Upgrading',
+                    'description' => 'No database migration or new settings. If you are coming from a version before 0.0.25, follow the 0.0.25 upgrade steps.',
+                ],
+            ],
+        ],
 
         '0.0.25' => [
             'title' => 'Phones stay on their alerts after sign-out',
