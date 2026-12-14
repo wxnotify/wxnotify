@@ -755,3 +755,42 @@ test('a create that races past the limit check is a 422 on category, not a 500',
 
     expect($this->user->alertRules()->count())->toBeLessThanOrEqual(1);
 });
+
+test('adding a product to what was read back keeps the others\' matching, levels and subjects', function (Tier $tier) {
+    // What the app does with a rule whose products match differently: it returns each entry as read, minus the
+    // subject line, and adds an entry for the new product.
+    $user = User::factory()->create();
+    $user->forceFill(['tier_override' => $tier])->save();
+    $this->token = $user->createToken('Pixel 9', ['app'])->plainTextToken;
+    $location = Location::factory()->for($user)->create();
+    $channel = NotificationChannel::factory()->for($user)->create();
+    [$kept, $added] = Product::query()->where('family', 'spc_wpc')->whereNotNull('risk_level_options')->orderBy('id')->take(2)->get();
+    $plain = Product::query()->where('family', 'spc_wpc')->whereNull('risk_level_options')->orderBy('id')->firstOrFail();
+    $level = $kept->risk_level_options[0];
+
+    $rule = AlertRule::factory()->for($user)->create(['category' => AlertCategory::SpcWpc, 'variable' => null, 'direction' => null, 'threshold_value' => null, 'timeframe' => null, 'delivery_time' => null, 'location_id' => null]);
+    $rule->products()->attach($kept->id, ['matching_mode' => 'risk_area', 'risk_levels' => json_encode([$level]), 'custom_subject_template' => 'Heads up {product}']);
+    $rule->products()->attach($plain->id, ['matching_mode' => 'nationwide']);
+    DB::table('alert_rule_product_location')->insert(['alert_rule_id' => $rule->id, 'product_id' => $kept->id, 'location_id' => $location->id]);
+    $stored = fn () => DB::table('alert_rule_product')->where('alert_rule_id', $rule->id)->whereIn('product_id', [$kept->id, $plain->id])
+        ->orderBy('product_id')->get(['product_id', 'matching_mode', 'wfo', 'county_zone_codes', 'custom_subject_template'])->toJson();
+    $before = $stored();
+
+    $read = ruleCall($this, 'GET', "/api/v1/alert-rules/{$rule->id}")->assertOk()->json('data');
+    expect($read['matching_mode'])->toBe('mixed');
+
+    ruleCall($this, 'PUT', "/api/v1/alert-rules/{$rule->id}", [
+        'category' => 'spc_wpc', 'channel_ids' => [$channel->id],
+        'product_settings' => [
+            ...array_map(fn (array $entry): array => Arr::except($entry, ['custom_subject_template']), $read['product_settings']),
+            ['product_id' => $added->id, 'matching_mode' => 'nationwide', 'location_ids' => [], 'wfo' => null, 'county_zone_codes' => [], 'risk_levels' => []],
+        ],
+    ])->assertOk();
+
+    // Levels are compared as they apply: a save writes [] for a product that offers none, where null was stored.
+    expect($stored())->toBe($before)
+        ->and($rule->fresh()->riskLevelsFor($kept->id))->toBe([$level])
+        ->and($rule->fresh()->riskLevelsFor($plain->id))->toBe([])
+        ->and(DB::table('alert_rule_product_location')->where('alert_rule_id', $rule->id)->pluck('location_id', 'product_id')->all())->toBe([$kept->id => $location->id])
+        ->and($rule->products()->pluck('products.id')->sort()->values()->all())->toBe(collect([$kept->id, $added->id, $plain->id])->sort()->values()->all());
+})->with([Tier::Plus, Tier::Free]);
