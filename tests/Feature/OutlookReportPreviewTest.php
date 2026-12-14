@@ -49,7 +49,7 @@ function orpFiles(array $day1Cat = ['TSTM', 'SLGT']): array
     $files[ORP_BASE.'outlook/day3otlk_prob.nolyr.geojson'] = Http::response($collection([]), 200, $headers);
 
     foreach ([4, 5, 6, 7, 8] as $day) {
-        $files[ORP_BASE."exper/day4-8/day{$day}prob.nolyr.geojson"] = Http::response($collection([]), 200, $headers);
+        $files[ORP_BASE."outlook/day{$day}otlk_prob.nolyr.geojson"] = Http::response($collection([]), 200, $headers);
     }
 
     return $files;

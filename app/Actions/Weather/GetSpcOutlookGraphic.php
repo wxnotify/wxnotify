@@ -13,7 +13,7 @@ use Throwable;
 /**
  * One of SPC's outlook graphics (Days 1, 2, 3 and the Days 4-8 overview), fetched at send time so the
  * Full outlook report email can embed it inline. These are SPC's full-size images (1630 px wide, about
- * 370 KB, for Days 1-3; 815 px, about 175 KB, for Days 4-8), shown at 380 px, because the small ones
+ * 370 KB, for Days 1-3; an animation of about 610 KB for Days 4-8), shown at 380 px, because the small ones
  * (190 px) would blur at that size.
  *
  * Only a fixed key picks a fixed URL (no other input reaches a URL); the host is fixed; redirects
@@ -32,7 +32,7 @@ class GetSpcOutlookGraphic
         'day1' => 'https://www.spc.noaa.gov/products/outlook/day1otlk.png',
         'day2' => 'https://www.spc.noaa.gov/products/outlook/day2otlk.png',
         'day3' => 'https://www.spc.noaa.gov/products/outlook/day3otlk.png',
-        'day48' => 'https://www.spc.noaa.gov/products/exper/day4-8/day48prob.gif',
+        'day48' => 'https://www.spc.noaa.gov/products/outlook/day48prob.gif',
     ];
 
     private const MAGIC = [

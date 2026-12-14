@@ -120,7 +120,7 @@ class FetchSpcOutlooks
         $files['3:prob'] = 'outlook/day3otlk_prob.nolyr.geojson';
 
         foreach ([4, 5, 6, 7, 8] as $day) {
-            $files["{$day}:prob"] = "exper/day4-8/day{$day}prob.nolyr.geojson";
+            $files["{$day}:prob"] = "outlook/day{$day}otlk_prob.nolyr.geojson";
         }
 
         return $files;

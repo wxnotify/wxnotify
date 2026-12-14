@@ -64,7 +64,7 @@ function ombFakeSpc(): void
     $files["{$base}outlook/day3otlk_prob.nolyr.geojson"] = $response([]);
 
     foreach ([4, 5, 6, 7, 8] as $day) {
-        $files["{$base}exper/day4-8/day{$day}prob.nolyr.geojson"] = $response($day === 5 ? ['0.15'] : []);
+        $files["{$base}outlook/day{$day}otlk_prob.nolyr.geojson"] = $response($day === 5 ? ['0.15'] : []);
     }
 
     Http::fake($files);

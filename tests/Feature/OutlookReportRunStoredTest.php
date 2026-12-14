@@ -61,11 +61,11 @@ function orsFakeSpc(bool $pushFails = false): void
     $files["{$base}outlook/day3otlk_prob.nolyr.geojson"] = $collection([]);
 
     foreach ([4, 5, 6, 7, 8] as $day) {
-        $files["{$base}exper/day4-8/day{$day}prob.nolyr.geojson"] = $collection([]);
+        $files["{$base}outlook/day{$day}otlk_prob.nolyr.geojson"] = $collection([]);
     }
 
     $files["{$base}outlook/*"] = Http::response(ORS_PNG, 200, ['Content-Type' => 'image/png']);
-    $files["{$base}exper/*"] = Http::response(ORS_GIF, 200, ['Content-Type' => 'image/gif']);
+    $files = ["{$base}outlook/*.gif" => Http::response(ORS_GIF, 200, ['Content-Type' => 'image/gif'])] + $files;
 
     fcmFakeGoogle($pushFails ? Http::response(['error' => ['status' => 'INTERNAL']], 500) : null);
     Http::fake($files);

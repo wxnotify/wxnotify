@@ -55,7 +55,7 @@ function dorFiles(array $day1Cat = ['TSTM', 'SLGT'], string $day1Issued = '2026-
     $files[DOR_BASE.'outlook/day3otlk_prob.nolyr.geojson'] = $quiet;
 
     foreach ([4, 5, 6, 7, 8] as $day) {
-        $files[DOR_BASE."exper/day4-8/day{$day}prob.nolyr.geojson"] = $quiet;
+        $files[DOR_BASE."outlook/day{$day}otlk_prob.nolyr.geojson"] = $quiet;
     }
 
     return $files;

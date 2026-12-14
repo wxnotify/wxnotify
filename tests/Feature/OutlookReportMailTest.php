@@ -103,8 +103,8 @@ function ormVisible(string $html): string
 function ormFakeGraphics(): void
 {
     Http::fake([
+        'www.spc.noaa.gov/products/outlook/*.gif' => Http::response(ORM_GIF, 200, ['Content-Type' => 'image/gif']),
         'www.spc.noaa.gov/products/outlook/*' => Http::response(ORM_PNG, 200, ['Content-Type' => 'image/png']),
-        'www.spc.noaa.gov/products/exper/*' => Http::response(ORM_GIF, 200, ['Content-Type' => 'image/gif']),
     ]);
 }
 
@@ -250,7 +250,7 @@ test('the graphic fetcher returns each fixed graphic with its bytes and mime typ
     'day 1' => ['day1', 'https://www.spc.noaa.gov/products/outlook/day1otlk.png', ORM_PNG, 'image/png'],
     'day 2' => ['day2', 'https://www.spc.noaa.gov/products/outlook/day2otlk.png', ORM_PNG, 'image/png'],
     'day 3' => ['day3', 'https://www.spc.noaa.gov/products/outlook/day3otlk.png', ORM_PNG, 'image/png'],
-    'days 4-8' => ['day48', 'https://www.spc.noaa.gov/products/exper/day4-8/day48prob.gif', ORM_GIF, 'image/gif'],
+    'days 4-8' => ['day48', 'https://www.spc.noaa.gov/products/outlook/day48prob.gif', ORM_GIF, 'image/gif'],
 ]);
 
 test('an unknown graphic key never makes a request', function (string $key) {
@@ -338,8 +338,8 @@ test('end to end, a failed graphic fetch drops that graphic but the rich mail st
     Mail::fake();
     Http::fake([
         'www.spc.noaa.gov/products/outlook/day1otlk.png' => Http::response('', 500),
+        'www.spc.noaa.gov/products/outlook/*.gif' => Http::response(ORM_GIF, 200, ['Content-Type' => 'image/gif']),
         'www.spc.noaa.gov/products/outlook/*' => Http::response(ORM_PNG, 200, ['Content-Type' => 'image/png']),
-        'www.spc.noaa.gov/products/exper/*' => Http::response(ORM_GIF, 200, ['Content-Type' => 'image/gif']),
     ]);
     $rule = AlertRule::factory()->outlookReport()->create();
     $channel = NotificationChannel::factory()->for($rule->user)->email('subscriber@example.com')->create();
@@ -430,8 +430,8 @@ test('a second email of the same run reuses every graphic, failed ones included'
     Mail::fake();
     Http::fake([
         'www.spc.noaa.gov/products/outlook/day1otlk.png' => Http::response('', 500),
+        'www.spc.noaa.gov/products/outlook/*.gif' => Http::response(ORM_GIF, 200, ['Content-Type' => 'image/gif']),
         'www.spc.noaa.gov/products/outlook/*' => Http::response(ORM_PNG, 200, ['Content-Type' => 'image/png']),
-        'www.spc.noaa.gov/products/exper/*' => Http::response(ORM_GIF, 200, ['Content-Type' => 'image/gif']),
     ]);
     $rule = AlertRule::factory()->outlookReport()->create();
     $first = NotificationChannel::factory()->for($rule->user)->email('one@example.com')->create();
@@ -523,7 +523,7 @@ test('each day heading is followed by its date in gray, and days 4 to 8 by their
         ->and($visible)->toContain('Days 4-8 November 3, 2026 - November 7, 2026')
         ->and($html)->toMatch('/<p[^>]*color: #6b7280;[^>]*>October 31, 2026<\/p>/');
     $mail->assertSeeInText("DAY 2 - 🟢 Marginal\nNovember 1, 2026\nOutlook: https://www.spc.noaa.gov/products/outlook/day2otlk.html\n")
-        ->assertSeeInText("DAYS 4-8\nNovember 3, 2026 - November 7, 2026\nOutlook: https://www.spc.noaa.gov/products/exper/day4-8/\n");
+        ->assertSeeInText("DAYS 4-8\nNovember 3, 2026 - November 7, 2026\nOutlook: https://www.spc.noaa.gov/products/outlook/day48otlk.html\n");
 });
 
 test('a payload queued before report dates existed renders without dates', function () {
@@ -534,7 +534,7 @@ test('a payload queued before report dates existed renders without dates', funct
     expect(ormVisible($mail->render()))->toContain('Day 1 - 🟡 Slight Hail 15%')
         ->and(ormVisible($mail->render()))->not->toContain('2026 -');
     $mail->assertSeeInText("DAY 1 - 🟡 Slight\nOutlook: https://www.spc.noaa.gov/products/outlook/day1otlk.html\nHail 15%")
-        ->assertSeeInText("DAYS 4-8\nOutlook: https://www.spc.noaa.gov/products/exper/day4-8/\nDay 4:");
+        ->assertSeeInText("DAYS 4-8\nOutlook: https://www.spc.noaa.gov/products/outlook/day48otlk.html\nDay 4:");
 });
 
 test('each graphic is shown at twice its former width and links to its SPC outlook page in a new tab', function (string $key, string $page) {
@@ -545,5 +545,5 @@ test('each graphic is shown at twice its former width and links to its SPC outlo
     'day 1' => ['day1', 'https://www.spc.noaa.gov/products/outlook/day1otlk.html'],
     'day 2' => ['day2', 'https://www.spc.noaa.gov/products/outlook/day2otlk.html'],
     'day 3' => ['day3', 'https://www.spc.noaa.gov/products/outlook/day3otlk.html'],
-    'days 4-8' => ['day48', 'https://www.spc.noaa.gov/products/exper/day4-8/'],
+    'days 4-8' => ['day48', 'https://www.spc.noaa.gov/products/outlook/day48otlk.html'],
 ]);

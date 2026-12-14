@@ -46,7 +46,7 @@ function spcFiles(): array
     $files["{$base}outlook/day3otlk_prob.nolyr.geojson"] = Http::response(spcCollection(['0.05']), 200, $json);
 
     foreach ([4, 5, 6, 7, 8] as $day) {
-        $files["{$base}exper/day4-8/day{$day}prob.nolyr.geojson"] = Http::response(spcCollection(['0.15']), 200, $json);
+        $files["{$base}outlook/day{$day}otlk_prob.nolyr.geojson"] = Http::response(spcCollection(['0.15']), 200, $json);
     }
 
     return $files;
@@ -99,7 +99,7 @@ test('a 200 with an html body or invalid json makes that layer absent, never no 
 
 test('a day with no parseable file is null', function () {
     Http::fake([
-        'www.spc.noaa.gov/products/exper/day4-8/day5prob.nolyr.geojson' => Http::response('<html></html>', 200),
+        'www.spc.noaa.gov/products/outlook/day5otlk_prob.nolyr.geojson' => Http::response('<html></html>', 200),
         'www.spc.noaa.gov/products/outlook/day2otlk_*' => Http::response('', 503),
     ] + spcFiles());
 
@@ -142,7 +142,7 @@ test('the less than 2 percent placeholder yields no tornado entry', function () 
 });
 
 test('a result with a null day is not cached, so the next call asks SPC again', function () {
-    Http::fake(['www.spc.noaa.gov/products/exper/day4-8/day8prob.nolyr.geojson' => Http::response('', 500)] + spcFiles());
+    Http::fake(['www.spc.noaa.gov/products/outlook/day8otlk_prob.nolyr.geojson' => Http::response('', 500)] + spcFiles());
 
     (new FetchSpcOutlooks)();
     expect(Cache::has('spc-outlooks'))->toBeFalse();

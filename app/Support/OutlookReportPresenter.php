@@ -25,7 +25,7 @@ class OutlookReportPresenter
         'day1' => 'https://www.spc.noaa.gov/products/outlook/day1otlk.html',
         'day2' => 'https://www.spc.noaa.gov/products/outlook/day2otlk.html',
         'day3' => 'https://www.spc.noaa.gov/products/outlook/day3otlk.html',
-        'day48' => 'https://www.spc.noaa.gov/products/exper/day4-8/',
+        'day48' => 'https://www.spc.noaa.gov/products/outlook/day48otlk.html',
     ];
 
     private const DATE_FORMAT = 'F j, Y';
