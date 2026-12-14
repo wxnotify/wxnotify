@@ -184,6 +184,12 @@ class FetchSpcOutlooks
             return null;
         }
 
+        if ($this->hasExpired($data['features'])) {
+            Log::warning('SPC outlook file is out of date', ['file' => $file]);
+
+            return null;
+        }
+
         $entries = [];
 
         foreach ($data['features'] as $feature) {
@@ -198,6 +204,25 @@ class FetchSpcOutlooks
         }
 
         return ['raw' => array_values($data['features']), 'entries' => $entries];
+    }
+
+    /**
+     * Whether the file's whole valid period is over: SPC can leave a file it no longer updates in place,
+     * still answering 200. A file without features, or with a feature lacking an expiry, is not judged.
+     *
+     * @param  array<mixed>  $features
+     */
+    private function hasExpired(array $features): bool
+    {
+        foreach ($features as $feature) {
+            $expires = is_array($feature) ? ($feature['properties']['EXPIRE_ISO'] ?? null) : null;
+
+            if (! is_string($expires) || strtotime($expires) === false || strtotime($expires) > now()->getTimestamp()) {
+                return false;
+            }
+        }
+
+        return $features !== [];
     }
 
     /**

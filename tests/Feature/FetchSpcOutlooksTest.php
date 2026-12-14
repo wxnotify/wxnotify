@@ -14,14 +14,14 @@ function spcPolygon(): array
     return ['type' => 'MultiPolygon', 'coordinates' => [[[[-97.5, 35.5], [-96.5, 35.5], [-96.5, 36.5], [-97.5, 35.5]]]]];
 }
 
-function spcCollection(array $labels): string
+function spcCollection(array $labels, string $expires = '2026-11-01T12:00:00Z'): string
 {
     return json_encode([
         'type' => 'FeatureCollection',
         'features' => array_map(fn (string $label): array => [
             'type' => 'Feature',
             'geometry' => spcPolygon(),
-            'properties' => ['LABEL' => $label, 'LABEL2' => 'x', 'ISSUE_ISO' => '2026-10-31T13:00:00Z', 'VALID_ISO' => '2026-10-31T12:00:00Z', 'EXPIRE_ISO' => '2026-11-01T12:00:00Z', 'FORECASTER' => 'A'],
+            'properties' => ['LABEL' => $label, 'LABEL2' => 'x', 'ISSUE_ISO' => '2026-10-31T13:00:00Z', 'VALID_ISO' => '2026-10-31T12:00:00Z', 'EXPIRE_ISO' => $expires, 'FORECASTER' => 'A'],
         ], $labels),
     ]);
 }
@@ -51,6 +51,10 @@ function spcFiles(): array
 
     return $files;
 }
+
+beforeEach(function () {
+    $this->travelTo(CarbonImmutable::parse('2026-10-31T14:00:00Z'));
+});
 
 test('a full fetch parses every day into layers of label and geometry', function () {
     Http::fake(spcFiles());
@@ -170,6 +174,21 @@ test('a complete result is cached for the next call', function () {
 
     expect(Cache::has('spc-outlooks'))->toBeTrue();
     Http::assertSentCount(15);
+});
+
+test('a file whose valid period has passed is treated as unavailable', function () {
+    $expired = Http::response(spcCollection(['0.15'], '2026-10-31T12:00:00Z'), 200);
+    Http::fake([
+        'www.spc.noaa.gov/products/outlook/day1otlk_hail.nolyr.geojson' => $expired,
+        'www.spc.noaa.gov/products/outlook/day4otlk_prob.nolyr.geojson' => $expired,
+    ] + spcFiles());
+
+    $result = (new FetchSpcOutlooks)();
+
+    expect($result['day_1']['layers'])->not->toHaveKey('hail')->toHaveKey('cat')
+        ->and($result['day_4'])->toBeNull()
+        ->and($result['day_5']['layers'])->toHaveKey('prob')
+        ->and(Cache::has('spc-outlooks'))->toBeFalse();
 });
 
 test('category labels and probabilities map to outlook categories', function () {
