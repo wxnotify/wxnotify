@@ -9,64 +9,66 @@
     $buttonClasses = 'inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-950 shadow-sm hover:bg-gray-50 disabled:opacity-50 dark:border-white/10 dark:bg-white/5 dark:text-white dark:hover:bg-white/10';
 @endphp
 
-<div wire:ignore data-radar-controls class="mt-3 space-y-3">
+{{-- Along the bottom of the map, above Leaflet's attribution line. --}}
+<div wire:ignore data-radar-controls class="pointer-events-none absolute inset-x-2 bottom-6 z-10 flex flex-col items-start gap-2">
     <p
         data-radar-banner
         role="status"
         hidden
-        class="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:bg-amber-500/10 dark:text-amber-300"
+        class="pointer-events-auto rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800 shadow-md dark:bg-gray-900 dark:text-amber-300"
     ></p>
 
-    <div class="flex flex-wrap items-end gap-3">
-        <label class="text-sm text-gray-700 dark:text-gray-300">
-            <span class="mb-1 block font-medium">Radar</span>
-            <select data-radar-layer class="{{ $selectClasses }}">
+    <img data-radar-legend hidden alt="" class="pointer-events-auto max-h-16 max-w-full rounded-md shadow-md">
+
+    <div class="pointer-events-auto flex w-full flex-wrap items-center gap-2 rounded-xl border border-gray-200 bg-white/90 p-2 shadow-lg dark:border-white/10 dark:bg-gray-900/90">
+        <button type="button" data-radar-step="-1" aria-label="Previous frame" class="{{ $buttonClasses }}">&lsaquo;</button>
+        <button type="button" data-radar-play class="{{ $buttonClasses }} min-w-[4.5rem]">Play</button>
+        <button type="button" data-radar-step="1" aria-label="Next frame" class="{{ $buttonClasses }}">&rsaquo;</button>
+        <input type="range" data-radar-scrubber min="0" max="0" value="0" step="1" disabled aria-label="Radar frame time" class="min-w-[6rem] flex-1">
+        <span data-radar-time class="min-w-[4.5rem] text-sm tabular-nums text-gray-700 dark:text-gray-300"></span>
+        <button type="button" data-radar-settings-toggle aria-expanded="false" aria-controls="live-map-radar-settings" aria-label="Radar settings" class="{{ $buttonClasses }} lg:hidden">&#9881;</button>
+
+        <div id="live-map-radar-settings" data-radar-settings class="hidden w-full flex-wrap items-center gap-2 lg:flex lg:w-auto">
+            <label class="text-sm text-gray-700 dark:text-gray-300">
+                <span class="sr-only">Radar</span>
+                <select data-radar-layer class="{{ $selectClasses }}">
                 @foreach ($this->getRadarLayerOptions() as $layerKey => $layerLabel)
                     <option value="{{ $layerKey }}">{{ $layerLabel }}</option>
                 @endforeach
-            </select>
-        </label>
+                </select>
+            </label>
 
-        <label data-radar-site-wrap hidden class="text-sm text-gray-700 dark:text-gray-300">
-            <span class="mb-1 block font-medium">Radar site</span>
-            <select data-radar-site class="{{ $selectClasses }}">
+            <label data-radar-site-wrap hidden class="text-sm text-gray-700 dark:text-gray-300">
+                <span class="sr-only">Radar site</span>
+                <select data-radar-site class="{{ $selectClasses }}">
                 <option value="">Choose a radar site</option>
                 <option value="nearest">Nearest to the map centre</option>
                 @foreach ($this->radarSites() as $radarSite)
                     <option value="{{ $radarSite['id'] }}">{{ $radarSite['name'] }} ({{ strtoupper($radarSite['id']) }})</option>
                 @endforeach
-            </select>
-        </label>
+                </select>
+            </label>
 
-        <label class="text-sm text-gray-700 dark:text-gray-300">
-            <span class="mb-1 block font-medium">Speed</span>
-            <select data-radar-speed class="{{ $selectClasses }}">
+            <label class="text-sm text-gray-700 dark:text-gray-300">
+                <span class="sr-only">Speed</span>
+                <select data-radar-speed class="{{ $selectClasses }}">
                 <option value="slow">Slow</option>
                 <option value="normal" selected>Normal</option>
                 <option value="fast">Fast</option>
-            </select>
-        </label>
+                </select>
+            </label>
 
-        <label class="text-sm text-gray-700 dark:text-gray-300">
-            <span class="mb-1 block font-medium">Frames</span>
-            <select data-radar-frames class="{{ $selectClasses }}">
+            <label class="flex items-center gap-1.5 text-sm text-gray-700 dark:text-gray-300">
+                <span>Frames</span>
+                <select data-radar-frames class="{{ $selectClasses }}">
                 <option value="6">6</option>
                 <option value="12" selected>12</option>
                 <option value="24">24</option>
                 <option value="36">36</option>
-            </select>
-        </label>
+                </select>
+            </label>
+        </div>
     </div>
-
-    <div class="flex flex-wrap items-center gap-2">
-        <button type="button" data-radar-step="-1" aria-label="Previous frame" class="{{ $buttonClasses }}">&lsaquo;</button>
-        <button type="button" data-radar-play class="{{ $buttonClasses }} min-w-[4.5rem]">Play</button>
-        <button type="button" data-radar-step="1" aria-label="Next frame" class="{{ $buttonClasses }}">&rsaquo;</button>
-        <input type="range" data-radar-scrubber min="0" max="0" value="0" step="1" disabled aria-label="Radar frame time" class="min-w-[8rem] flex-1">
-        <span data-radar-time class="min-w-[6rem] text-sm tabular-nums text-gray-700 dark:text-gray-300"></span>
-    </div>
-
-    <img data-radar-legend hidden alt="" class="max-w-full">
 </div>
 
 <script>

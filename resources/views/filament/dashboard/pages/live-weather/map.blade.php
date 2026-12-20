@@ -23,15 +23,15 @@
                 data-config="{{ json_encode($config, JSON_THROW_ON_ERROR) }}"
             >
                 <div data-map style="height: calc(100dvh - 12rem); min-height: 480px; border-radius: 0.5rem; overflow: hidden; position: relative; z-index: 0;"></div>
-                <p data-caption class="mt-2 text-sm text-gray-500 dark:text-gray-400"></p>
+                <p data-caption class="absolute left-1/2 top-1/2 -translate-x-1/2 text-sm text-gray-500 dark:text-gray-400"></p>
             </div>
 
             @include('filament.dashboard.pages.live-weather.map-warnings')
+            @include('filament.dashboard.pages.live-weather.map-radar')
         </div>
 
         {{-- The other layer partials, before the script. --}}
         @include('filament.dashboard.pages.live-weather.map-panels')
-        @include('filament.dashboard.pages.live-weather.map-radar')
         @include('filament.dashboard.pages.live-weather.map-layers')
         @include('filament.dashboard.pages.live-weather.map-recenter')
         @include('filament.dashboard.pages.live-weather.map-places')

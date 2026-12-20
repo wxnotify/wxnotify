@@ -675,3 +675,13 @@ test('the warnings list and the layer choices are two closed panels on the map',
             ->toMatch("#<span data-{$panel}-alert hidden#");
     }
 });
+
+test('the radar bar sits on the map with its settings behind a button on phones', function () {
+    $this->actingAs(User::factory()->create());
+
+    $html = livewire(Map::class)
+        ->assertSeeHtmlInOrder(['data-radar-controls', 'data-radar-banner', 'data-radar-legend', 'data-radar-play', 'data-radar-scrubber', 'data-radar-settings-toggle', 'data-radar-settings ', 'data-radar-layer'])
+        ->html();
+
+    expect($html)->toMatch('#<button[^>]*data-radar-settings-toggle\s+aria-expanded="false"[^>]*lg:hidden#s');
+});

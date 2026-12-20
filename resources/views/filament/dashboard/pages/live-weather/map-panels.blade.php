@@ -51,6 +51,20 @@
                     mark();
                 });
 
+                // Below the lg breakpoint the radar's settings are tucked behind their own button.
+                const settingsToggle = page.querySelector('[data-radar-settings-toggle]');
+                const settings = page.querySelector('[data-radar-settings]');
+
+                if (settingsToggle && settings) {
+                    listen(settingsToggle, 'click', () => {
+                        const open = settings.classList.contains('hidden');
+
+                        settings.classList.toggle('hidden', ! open);
+                        settings.classList.toggle('flex', open);
+                        settingsToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+                    });
+                }
+
                 listen(document, 'keydown', (event) => {
                     if (event.key !== 'Escape') { return; }
 
