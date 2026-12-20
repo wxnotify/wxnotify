@@ -22,7 +22,7 @@
                 data-zoom="{{ $opening['zoom'] }}"
                 data-config="{{ json_encode($config, JSON_THROW_ON_ERROR) }}"
             >
-                <div data-map style="height: calc(100dvh - 12rem); min-height: 480px; border-radius: 0.5rem; overflow: hidden; position: relative; z-index: 0;"></div>
+                <div data-map class="h-[calc(100dvh-15rem)] lg:h-[calc(100dvh-12rem)]" style="min-height: 480px; border-radius: 0.5rem; overflow: hidden; position: relative; z-index: 0;"></div>
                 <p data-caption class="absolute left-1/2 top-1/2 -translate-x-1/2 text-sm text-gray-500 dark:text-gray-400"></p>
             </div>
 

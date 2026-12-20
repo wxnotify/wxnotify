@@ -10,7 +10,7 @@
 @endphp
 
 {{-- Along the bottom of the map, above Leaflet's attribution line. --}}
-<div wire:ignore data-radar-controls class="pointer-events-none absolute inset-x-2 bottom-6 z-10 flex flex-col items-start gap-2">
+<div wire:ignore data-radar-controls class="pointer-events-none absolute inset-x-2 bottom-10 z-10 flex flex-col items-start gap-2 lg:bottom-6">
     <p
         data-radar-banner
         role="status"
@@ -20,12 +20,12 @@
 
     <img data-radar-legend hidden alt="" class="pointer-events-auto max-h-16 max-w-full rounded-md shadow-md">
 
-    <div class="pointer-events-auto flex w-full flex-wrap items-center gap-2 rounded-xl border border-gray-200 bg-white/90 p-2 shadow-lg dark:border-white/10 dark:bg-gray-900/90">
+    <div class="pointer-events-auto flex w-full flex-wrap items-center gap-1 rounded-xl sm:gap-2 border border-gray-200 bg-white/90 p-2 shadow-lg dark:border-white/10 dark:bg-gray-900/90">
         <button type="button" data-radar-step="-1" aria-label="Previous frame" class="{{ $buttonClasses }}">&lsaquo;</button>
         <button type="button" data-radar-play class="{{ $buttonClasses }} min-w-[4.5rem]">Play</button>
         <button type="button" data-radar-step="1" aria-label="Next frame" class="{{ $buttonClasses }}">&rsaquo;</button>
-        <input type="range" data-radar-scrubber min="0" max="0" value="0" step="1" disabled aria-label="Radar frame time" class="min-w-[6rem] flex-1">
-        <span data-radar-time class="min-w-[4.5rem] text-sm tabular-nums text-gray-700 dark:text-gray-300"></span>
+        <input type="range" data-radar-scrubber min="0" max="0" value="0" step="1" disabled aria-label="Radar frame time" class="order-first w-full sm:order-none sm:w-auto sm:min-w-[6rem] sm:flex-1">
+        <span data-radar-time class="text-sm sm:min-w-[4.5rem] tabular-nums text-gray-700 dark:text-gray-300"></span>
         <button type="button" data-radar-settings-toggle aria-expanded="false" aria-controls="live-map-radar-settings" aria-label="Radar settings" class="{{ $buttonClasses }} lg:hidden">&#9881;</button>
 
         <div id="live-map-radar-settings" data-radar-settings class="hidden w-full flex-wrap items-center gap-2 lg:flex lg:w-auto">
