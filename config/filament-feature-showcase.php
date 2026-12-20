@@ -6,7 +6,7 @@
  */
 return [
 
-    'current' => '0.0.27',
+    'current' => '0.0.28',
 
     // The nullable JSON column on users, and the key in it, that records the last version seen.
     'user_column' => 'preferences',
@@ -18,6 +18,27 @@ return [
 
     // Keyed by version, one entry per release.
     'changelog' => [
+
+        '0.0.28' => [
+            'title' => '10-day forecast',
+            'features' => [
+                [
+                    'icon' => 'heroicon-o-calendar-days',
+                    'title' => '10-day forecast in the app',
+                    'description' => 'The daily forecast under Home\'s hourly conditions now covers 10 days instead of 5. Swipe the row sideways to see the later days. No app update is needed.',
+                ],
+                [
+                    'icon' => 'heroicon-o-squares-2x2',
+                    'title' => 'A tidier Layers menu',
+                    'description' => 'On the Live map, warning types are now simple checkboxes, matching SPC and My places, and the section can be folded away like the others.',
+                ],
+                [
+                    'icon' => 'heroicon-o-arrow-up-circle',
+                    'title' => 'Upgrading',
+                    'description' => 'No database migration or new settings. A phone may show 5 days for a short while until the saved forecast refreshes. If you are coming from a version before 0.0.25, follow the 0.0.25 upgrade steps.',
+                ],
+            ],
+        ],
 
         '0.0.27' => [
             'title' => 'A bigger Live map',
