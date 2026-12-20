@@ -1,0 +1,44 @@
+name: Bug report
+description: Something does not work as it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Security problems do not belong here. Report them privately: https://github.com/wxnotify/wxnotify/security/advisories/new
+  - type: input
+    id: version
+    attributes:
+      label: WxNotify version
+      placeholder: 0.0.26
+    validations:
+      required: true
+  - type: dropdown
+    id: layout
+    attributes:
+      label: How you run it
+      options:
+        - One server
+        - Four servers
+        - Development checkout
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you saw, and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: This issue is public. Remove passwords, keys, tokens, addresses and phone numbers first.
+      render: text

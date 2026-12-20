@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Questions and help
+    url: https://discord.gg/sZfMtXKfTt
+    about: Ask on the WxNotify Discord.
+  - name: Report a security problem
+    url: https://github.com/wxnotify/wxnotify/security/advisories/new
+    about: Report it privately, not in a public issue.
