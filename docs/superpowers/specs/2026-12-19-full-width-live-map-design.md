@@ -18,6 +18,7 @@ The map on the dashboard's Live map page gets the whole content area (right of t
 - **Radar bar:** a slim, slightly see-through bar along the bottom of the map with play/step, the time slider and time, then radar, site, speed and frames.
 - **Legend:** just above the radar bar. The radar "unavailable" banner and the frame caption also sit on the map.
 - **Phones (below the lg breakpoint):** the same two buttons; panels take most of the map's width; the radar bar shows play/step, slider and time, with the other settings behind a settings button. The bottom drawer goes away.
+- A closed panel never hides a problem: the Warnings button is marked when warnings are unavailable or not all shown, and the Layers button when a layer is unavailable.
 - The map's own zoom, recenter and attribution stay readable and uncovered.
 - Using a control never pans or zooms the map underneath. Light and dark themes both work.
 
