@@ -3,6 +3,9 @@
     window.wxLiveMapPanels, which the page's initLiveWeatherMap starts first. One panel is open at a time;
     its button or Escape closes it. A closed panel never hides a problem: each button shows a mark while
     a notice inside its panel is showing.
+
+    insets() says how much of each edge of the map is covered, measured as it is now. Every popup is panned
+    clear of that, and map-warnings uses it when it flies to a warning.
 --}}
 <script>
     if (! window.wxLiveMapPanels) {
@@ -12,6 +15,21 @@
                 warnings: ['[data-warnings-notice]', '[data-warnings-truncated]'],
                 layers: ['[data-layers-notice]'],
             };
+
+            // The buttons along the top, the radar stack along the bottom (its height changes with the
+            // legend, the banner and the phone settings row) and, on a wide screen, an open panel.
+            function insets(page, map) {
+                const area = map.getContainer().getBoundingClientRect();
+                const controls = page.querySelector('[data-radar-controls]');
+                const open = page.querySelector('[data-warnings-body]:not([hidden]), [data-layers-body]:not([hidden])');
+                const covered = controls ? area.bottom - controls.getBoundingClientRect().top + 8 : 12;
+                // A short map keeps some room between the two.
+                const bottom = Math.max(12, Math.min(covered, area.height - 160));
+                const wide = !! (window.matchMedia && window.matchMedia('(min-width: 1024px)').matches);
+                const right = open && wide ? open.getBoundingClientRect().width + 24 : 12;
+
+                return { topLeft: [56, 64], bottomRight: [right, bottom] };
+            }
 
             function init(context) {
                 const page = context.page;
@@ -31,6 +49,21 @@
                 function setOpen(panel, open) {
                     panel.body.hidden = ! open;
                     panel.toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+                }
+
+                const map = context.state.map;
+
+                if (map) {
+                    const clearOfControls = (event) => {
+                        const covered = insets(page, map);
+
+                        event.popup.options.autoPanPaddingTopLeft = covered.topLeft;
+                        event.popup.options.autoPanPaddingBottomRight = covered.bottomRight;
+                        event.popup.update();
+                    };
+
+                    map.on('popupopen', clearOfControls);
+                    cleanups.push(() => map.off('popupopen', clearOfControls));
                 }
 
                 panels.forEach((panel) => {
@@ -80,7 +113,7 @@
                 state.panelCleanups = [];
             }
 
-            return { init: init, destroy: destroy };
+            return { init: init, destroy: destroy, insets: insets };
         })();
     }
 </script>

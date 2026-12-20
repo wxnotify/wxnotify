@@ -391,7 +391,7 @@
                 function openPopup(entry, latlng) {
                     closePopup();
 
-                    const popup = L.popup({ autoPanPaddingTopLeft: [56, 64], autoPanPaddingBottomRight: [12, 150], maxWidth: 280 })
+                    const popup = L.popup({ maxWidth: 280 })
                         .setLatLng(latlng)
                         .setContent(popupContent(document, warnings.formatter, entry));
 
@@ -482,8 +482,8 @@
 
                     if (! wide && ui.toggle.getAttribute('aria-expanded') === 'true') { ui.toggle.click(); }
 
-                    const listWidth = wide && ui.toggle.getAttribute('aria-expanded') === 'true' ? 344 : 24;
-                    const options = { maxZoom: LIST_MAX_ZOOM, paddingTopLeft: [24, 64], paddingBottomRight: [listWidth, 150] };
+                    const covered = window.wxLiveMapPanels.insets(context.page, map);
+                    const options = { maxZoom: LIST_MAX_ZOOM, paddingTopLeft: covered.topLeft, paddingBottomRight: covered.bottomRight };
                     const openWhenThere = () => {
                         if (! state.destroyed && warnings.layers.has(entry.id)) { openPopup(warnings.layers.get(entry.id).entry, target); }
                     };
