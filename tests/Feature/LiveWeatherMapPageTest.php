@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Support\LiveWarningKinds;
 use App\Support\NexradSites;
 use Filament\Facades\Filament;
+use Filament\Support\Enums\Width;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -655,4 +656,22 @@ test('the page controls have the accessible names the viewer hears', function ()
         ->toMatch('#<label[^>]*>\s*<input type="checkbox" data-layer-toggle="outlook"[^>]*>\s*<span>Convective outlook</span>#')
         ->toMatch('#<button[^>]*data-radar-play[^>]*>Play</button>#')
         ->toMatch('#<button[^>]*data-warnings-toggle[^>]*aria-expanded="false"[^>]*>#');
+});
+
+test('the map takes the full page width', function () {
+    expect((new Map)->getMaxContentWidth())->toBe(Width::Full);
+});
+
+test('the warnings list and the layer choices are two closed panels on the map', function () {
+    $this->actingAs(User::factory()->create());
+
+    $html = livewire(Map::class)
+        ->assertSeeHtmlInOrder(['data-live-weather-map', 'data-warnings-toggle', 'data-warnings-list', 'data-layers-toggle', 'data-warnings-chips', 'data-spc-section', 'data-places-section', 'data-radar-controls'])
+        ->html();
+
+    foreach (['warnings', 'layers'] as $panel) {
+        expect($html)->toMatch("#<button[^>]*data-{$panel}-toggle\s+aria-expanded=\"false\"\s+aria-controls=\"live-map-{$panel}-body\"#s")
+            ->toMatch("#<div id=\"live-map-{$panel}-body\" data-{$panel}-body hidden#")
+            ->toMatch("#<span data-{$panel}-alert hidden#");
+    }
 });

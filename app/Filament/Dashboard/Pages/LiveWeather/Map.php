@@ -15,6 +15,7 @@ use App\Support\SpcOutlookColors;
 use App\Support\Timezones;
 use BackedEnum;
 use Filament\Pages\Page;
+use Filament\Support\Enums\Width;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Validator;
@@ -80,6 +81,8 @@ class Map extends Page
     protected static ?int $navigationSort = 1;
 
     protected static ?string $title = 'Live map';
+
+    protected Width|string|null $maxContentWidth = Width::Full;
 
     protected static ?string $slug = 'live-weather/map';
 

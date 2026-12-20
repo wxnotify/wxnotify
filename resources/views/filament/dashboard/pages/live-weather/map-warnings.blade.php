@@ -1,6 +1,6 @@
 {{--
-    The current short-fuse warnings for the Live map: the side panel beside the map (a drawer at the
-    bottom of the screen below the lg breakpoint) and window.wxLiveMapWarnings, which the page's
+    The two panels on the Live map, Warnings (the current short-fuse warnings) and Layers (warning types,
+    SPC layers, My places), opened by the buttons at the map's top right (map-panels), and window.wxLiveMapWarnings, which the page's
     initLiveWeatherMap starts once Leaflet is ready. Events come from the page's liveWarnings()
     (the server checks the kind and the box); nothing is read while the page renders. Event names
     and headlines are outside text: they go in with textContent only.
@@ -13,24 +13,26 @@
     $placesConfig = $this->getPlacesConfig();
 @endphp
 
+{{-- The top right of the map. --}}
+<div class="pointer-events-none absolute right-2 top-2 z-20 flex items-start gap-2">
 <aside
     wire:ignore
     data-warnings-panel
     aria-label="Current warnings"
-    class="fixed inset-x-0 bottom-0 z-[25] flex max-h-[65vh] flex-col rounded-t-xl border border-gray-200 bg-white shadow-lg dark:border-white/10 dark:bg-gray-900 lg:static lg:z-auto lg:max-h-[70vh] lg:w-80 lg:shrink-0 lg:rounded-xl lg:shadow-sm"
+    class="pointer-events-auto"
 >
     <button
         type="button"
         data-warnings-toggle
         aria-expanded="false"
         aria-controls="live-map-warnings-body"
-        class="flex min-h-11 w-full items-center justify-between gap-2 px-4 py-3 text-left text-sm font-semibold text-gray-950 dark:text-white"
+        class="flex min-h-11 items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-semibold text-gray-950 shadow-md hover:bg-gray-50 dark:border-white/10 dark:bg-gray-900 dark:text-white dark:hover:bg-gray-800"
     >
         <span>Warnings <span data-warnings-count class="font-normal text-gray-500 dark:text-gray-400"></span></span>
-        <span data-warnings-toggle-label aria-hidden="true" class="text-xs font-normal text-gray-500 dark:text-gray-400">Show</span>
+        <span data-warnings-alert hidden class="inline-flex h-4 w-4 items-center justify-center rounded-full bg-amber-500 text-xs font-bold text-white"><span aria-hidden="true">!</span><span class="sr-only">Some warnings may be missing</span></span>
     </button>
 
-    <div id="live-map-warnings-body" data-warnings-body hidden class="min-h-0 flex-1 space-y-3 overflow-y-auto lg:min-h-[14rem] border-t border-gray-200 px-4 py-3 dark:border-white/10">
+    <div id="live-map-warnings-body" data-warnings-body hidden class="absolute right-0 top-full mt-2 max-h-[min(50vh,24rem)] w-80 max-w-[calc(100vw-6rem)] overflow-y-auto overscroll-contain rounded-xl border border-gray-200 bg-white shadow-lg dark:border-white/10 dark:bg-gray-900 space-y-3 px-4 py-3">
         <p
             data-warnings-notice
             role="status"
@@ -40,6 +42,27 @@
 
         <p data-warnings-truncated hidden class="rounded-lg bg-gray-50 px-3 py-2 text-sm text-gray-700 dark:bg-white/5 dark:text-gray-300">Zoom in to see all warnings</p>
 
+        <p data-warnings-empty hidden class="text-sm text-gray-500 dark:text-gray-400">No warnings in view.</p>
+
+        <ul data-warnings-list class="divide-y divide-gray-100 dark:divide-white/5"></ul>
+    </div>
+</aside>
+
+<div wire:ignore data-layers-panel class="pointer-events-auto">
+    <button
+        type="button"
+        data-layers-toggle
+        aria-expanded="false"
+        aria-controls="live-map-layers-body"
+        class="flex min-h-11 items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-semibold text-gray-950 shadow-md hover:bg-gray-50 dark:border-white/10 dark:bg-gray-900 dark:text-white dark:hover:bg-gray-800"
+    >
+        <span>Layers</span>
+        <span data-layers-alert hidden class="inline-flex h-4 w-4 items-center justify-center rounded-full bg-amber-500 text-xs font-bold text-white"><span aria-hidden="true">!</span><span class="sr-only">A layer is unavailable</span></span>
+    </button>
+
+    <div id="live-map-layers-body" data-layers-body hidden class="absolute right-0 top-full mt-2 max-h-[min(50vh,24rem)] w-80 max-w-[calc(100vw-6rem)] overflow-y-auto overscroll-contain rounded-xl border border-gray-200 bg-white shadow-lg dark:border-white/10 dark:bg-gray-900">
+    <div class="px-4 py-3">
+        <p aria-hidden="true" class="mb-2 text-sm font-semibold text-gray-950 dark:text-white">Warning types</p>
         <fieldset data-warnings-chips class="flex flex-wrap gap-2">
             <legend class="sr-only">Show these warnings</legend>
             @foreach ($warningEventNames as $warningEventName)
@@ -49,14 +72,10 @@
                 </label>
             @endforeach
         </fieldset>
-
-        <p data-warnings-empty hidden class="text-sm text-gray-500 dark:text-gray-400">No warnings in view.</p>
-
-        <ul data-warnings-list class="divide-y divide-gray-100 dark:divide-white/5"></ul>
     </div>
-    <details x-data x-init="$el.open = window.matchMedia('(min-width: 1024px)').matches" data-spc-section class="border-t border-gray-200 dark:border-white/10">
+    <details open data-spc-section class="border-t border-gray-200 dark:border-white/10">
         <summary class="flex min-h-11 cursor-pointer items-center px-4 py-3 text-sm font-semibold text-gray-950 dark:text-white">SPC</summary>
-        <div class="max-h-48 overflow-y-auto">
+        <div>
         <div data-layers-control class="space-y-3 px-4 pb-3">
             <p
                 data-layers-notice
@@ -105,7 +124,7 @@
         </div>
         </div>
     </details>
-    <details x-data x-init="$el.open = window.matchMedia('(min-width: 1024px)').matches" data-places-section class="border-t border-gray-200 dark:border-white/10">
+    <details open data-places-section class="border-t border-gray-200 dark:border-white/10">
         <summary class="flex min-h-11 cursor-pointer items-center px-4 py-3 text-sm font-semibold text-gray-950 dark:text-white">My places</summary>
         <div data-places-control class="space-y-2 px-4 pb-3 text-sm text-gray-700 dark:text-gray-300">
             <label class="inline-flex min-h-10 cursor-pointer items-center gap-1.5">
@@ -119,7 +138,9 @@
             @endif
         </div>
     </details>
-</aside>
+    </div>
+</div>
+</div>
 
 <script>
     // Defined once per page. Started by window.initLiveWeatherMap with { state, $wire, page };
@@ -314,14 +335,12 @@
                 const config = (state.config && state.config.warnings) || {};
                 const ui = {
                     toggle: root.querySelector('[data-warnings-toggle]'),
-                    toggleLabel: root.querySelector('[data-warnings-toggle-label]'),
                     count: root.querySelector('[data-warnings-count]'),
-                    body: root.querySelector('[data-warnings-body]'),
                     notice: root.querySelector('[data-warnings-notice]'),
                     truncated: root.querySelector('[data-warnings-truncated]'),
                     empty: root.querySelector('[data-warnings-empty]'),
                     list: root.querySelector('[data-warnings-list]'),
-                    chips: Array.from(root.querySelectorAll('[data-warnings-chip]')),
+                    chips: Array.from(context.page.querySelectorAll('[data-warnings-chip]')),
                 };
 
                 const warnings = state.warnings = {
@@ -354,14 +373,6 @@
 
                 // --- The panel ---
 
-                function setOpen(open) {
-                    ui.body.hidden = ! open;
-                    ui.toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-                    ui.toggleLabel.textContent = open ? 'Hide' : 'Show';
-                    // The side column changes the map's width on wide screens.
-                    setTimeout(() => { if (! state.destroyed && state.map) { state.map.invalidateSize(); } }, 0);
-                }
-
                 function setNotice(text) {
                     ui.notice.textContent = text;
                     ui.notice.hidden = text === '';
@@ -380,7 +391,7 @@
                 function openPopup(entry, latlng) {
                     closePopup();
 
-                    const popup = L.popup({ maxWidth: 280 })
+                    const popup = L.popup({ autoPanPaddingTopLeft: [56, 64], autoPanPaddingBottomRight: [12, 150], maxWidth: 280 })
                         .setLatLng(latlng)
                         .setContent(popupContent(document, warnings.formatter, entry));
 
@@ -466,7 +477,13 @@
                     if (! bounds.isValid()) { return; }
 
                     const target = bounds.getCenter();
-                    const options = { maxZoom: LIST_MAX_ZOOM, padding: [24, 24] };
+                    // Keep the target clear of the buttons, the radar bar and, on a wide screen, the open list.
+                    const wide = !! (window.matchMedia && window.matchMedia(WIDE_QUERY).matches);
+
+                    if (! wide && ui.toggle.getAttribute('aria-expanded') === 'true') { ui.toggle.click(); }
+
+                    const listWidth = wide && ui.toggle.getAttribute('aria-expanded') === 'true' ? 344 : 24;
+                    const options = { maxZoom: LIST_MAX_ZOOM, paddingTopLeft: [24, 64], paddingBottomRight: [listWidth, 150] };
                     const openWhenThere = () => {
                         if (! state.destroyed && warnings.layers.has(entry.id)) { openPopup(warnings.layers.get(entry.id).entry, target); }
                     };
@@ -568,8 +585,6 @@
 
                 // --- Wiring ---
 
-                listen(ui.toggle, 'click', () => setOpen(ui.body.hidden));
-
                 ui.chips.forEach((chip) => {
                     listen(chip, 'change', () => {
                         if (chip.checked) { warnings.hidden.delete(chip.value); } else { warnings.hidden.add(chip.value); }
@@ -599,7 +614,6 @@
                     warnings.layers = new Map();
                 };
 
-                setOpen(!! (window.matchMedia && window.matchMedia(WIDE_QUERY).matches));
                 state.timers.push(setInterval(() => {
                     if (! document.hidden) { refresh(); }
                 }, REFRESH_MS));

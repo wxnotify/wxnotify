@@ -8,10 +8,10 @@
     @include('filament.partials.map-helpers')
     @include('filament.partials.map-tiles')
 
-    {{-- The map and its layer controls; each layer module finds its controls inside this wrapper. --}}
-    <div data-live-weather-page class="pb-14 lg:pb-0">
-        {{-- The map, with the warnings panel beside it (a drawer at the bottom on small screens). --}}
-        <div class="lg:flex lg:items-start lg:gap-3">
+    {{-- The map with everything on it; each layer module finds its controls inside this wrapper. --}}
+    <div data-live-weather-page>
+        {{-- The controls are siblings of the Leaflet div, not children, so using them never pans or zooms the map. --}}
+        <div class="relative">
             {{-- wire:ignore on the root: Leaflet owns the map div. --}}
             <div
                 wire:ignore
@@ -21,9 +21,8 @@
                 data-center="{{ implode(',', $opening['center']) }}"
                 data-zoom="{{ $opening['zoom'] }}"
                 data-config="{{ json_encode($config, JSON_THROW_ON_ERROR) }}"
-                class="min-w-0 lg:flex-1"
             >
-                <div data-map style="height: 70vh; min-height: 480px; border-radius: 0.5rem; overflow: hidden; position: relative; z-index: 0;"></div>
+                <div data-map style="height: calc(100dvh - 12rem); min-height: 480px; border-radius: 0.5rem; overflow: hidden; position: relative; z-index: 0;"></div>
                 <p data-caption class="mt-2 text-sm text-gray-500 dark:text-gray-400"></p>
             </div>
 
@@ -31,6 +30,7 @@
         </div>
 
         {{-- The other layer partials, before the script. --}}
+        @include('filament.dashboard.pages.live-weather.map-panels')
         @include('filament.dashboard.pages.live-weather.map-radar')
         @include('filament.dashboard.pages.live-weather.map-layers')
         @include('filament.dashboard.pages.live-weather.map-recenter')
@@ -86,7 +86,10 @@
 
                     state.map = L.map(mapEl).setView(center, zoom);
                     window.wxTileLayer().addTo(state.map);
+                    // The height comes from the window, so Leaflet measures again once the page has settled.
+                    setTimeout(() => { if (! state.destroyed && state.map) { state.map.invalidateSize(); } }, 0);
 
+                    startModule(window.wxLiveMapPanels);
                     startModule(window.wxLiveMapRadar);
                     startModule(window.wxLiveMapWarnings);
                     startModule(window.wxLiveMapLayers);
