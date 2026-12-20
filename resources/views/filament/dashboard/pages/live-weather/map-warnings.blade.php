@@ -61,18 +61,20 @@
     </button>
 
     <div id="live-map-layers-body" data-layers-body hidden class="absolute right-0 top-full mt-2 max-h-[min(50vh,24rem)] w-80 max-w-[calc(100vw-6rem)] overflow-y-auto overscroll-contain rounded-xl border border-gray-200 bg-white shadow-lg dark:border-white/10 dark:bg-gray-900">
-    <div class="px-4 py-3">
-        <p aria-hidden="true" class="mb-2 text-sm font-semibold text-gray-950 dark:text-white">Warning types</p>
-        <fieldset data-warnings-chips class="flex flex-wrap gap-2">
+    <details open data-warning-types-section>
+        <summary class="flex min-h-11 cursor-pointer items-center px-4 py-3 text-sm font-semibold text-gray-950 dark:text-white">Warning types</summary>
+        <div class="px-4 pb-3">
+        <fieldset data-warnings-chips class="flex flex-col gap-y-1 text-sm text-gray-700 dark:text-gray-300">
             <legend class="sr-only">Show these warnings</legend>
             @foreach ($warningEventNames as $warningEventName)
-                <label class="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full border border-gray-300 px-2.5 py-1 text-xs text-gray-700 has-[:checked]:border-primary-500 has-[:checked]:bg-primary-50 dark:border-white/10 dark:text-gray-300 dark:has-[:checked]:bg-primary-500/10">
-                    <input type="checkbox" data-warnings-chip value="{{ $warningEventName }}" checked class="h-3.5 w-3.5 rounded border-gray-300 dark:border-white/20">
+                <label class="inline-flex min-h-10 cursor-pointer items-center gap-1.5">
+                    <input type="checkbox" data-warnings-chip value="{{ $warningEventName }}" checked class="{{ $layerToggleClasses }}">
                     <span>{{ $warningEventName }}</span>
                 </label>
             @endforeach
         </fieldset>
-    </div>
+        </div>
+    </details>
     <details open data-spc-section class="border-t border-gray-200 dark:border-white/10">
         <summary class="flex min-h-11 cursor-pointer items-center px-4 py-3 text-sm font-semibold text-gray-950 dark:text-white">SPC</summary>
         <div>
