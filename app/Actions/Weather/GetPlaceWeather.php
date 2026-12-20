@@ -21,7 +21,7 @@ use Throwable;
  * Shape: as_of, timezone, current (temperature_c, feels_like_c, condition, condition_code,
  * wind_kph, wind_direction, humidity, uv_index, is_daylight, gust_kph, pressure_hpa, pressure_trend
  * rising|falling|steady, visibility_km, dew_point_c, cloud_cover percent), hours (the next 24 hours
- * starting after now, each with is_daylight and wind_kph), days (today plus the next 4, dated in
+ * starting after now, each with is_daylight and wind_kph), days (today plus the next 9, dated in
  * the place's timezone) and next_hour (null when WeatherKit has no next-hour forecast for the place:
  * it is only offered in some countries). next_hour keeps up to 75 minutes not yet over, each with its
  * ISO start time so the formatter can measure offsets from its own now even from a 10 minute old
@@ -36,7 +36,7 @@ class GetPlaceWeather
 
     private const PRESSURE_TRENDS = ['rising', 'falling', 'steady'];
 
-    private const DAYS = 5;
+    private const DAYS = 10;
 
     private const SUCCESS_TTL_SECONDS = 600;
 

@@ -60,7 +60,7 @@ function gpwFixture(): array
     }
 
     $days = [];
-    foreach (range(0, 6) as $offset) {
+    foreach (range(0, 11) as $offset) {
         $start = Carbon::parse('2026-10-31 00:00', 'America/New_York')->addDays($offset);
         $days[] = [
             'forecastStart' => $start->copy()->utc()->toIso8601ZuluString(),
@@ -250,12 +250,12 @@ test('each hour carries WeatherKit\'s daylight flag, false after dark', function
     expect(array_slice(array_column($hours, 'is_daylight'), 0, 6))->toBe([true, true, true, true, false, false]);
 });
 
-test('keeps today plus the next four days in the place timezone', function () {
+test('keeps today plus the next nine days in the place timezone', function () {
     Http::fake(['weatherkit.apple.com/*' => Http::response(gpwFixture())]);
 
     $days = app(GetPlaceWeather::class)(gpwLocation())['days'];
 
-    expect(array_column($days, 'date'))->toBe(['2026-11-01', '2026-11-02', '2026-11-03', '2026-11-04', '2026-11-05'])
+    expect(array_column($days, 'date'))->toBe(['2026-11-01', '2026-11-02', '2026-11-03', '2026-11-04', '2026-11-05', '2026-11-06', '2026-11-07', '2026-11-08', '2026-11-09', '2026-11-10'])
         ->and($days[0])->toBe([
             'date' => '2026-11-01',
             'high_c' => 19.4,
