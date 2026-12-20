@@ -6,7 +6,7 @@
  */
 return [
 
-    'current' => '0.0.26',
+    'current' => '0.0.27',
 
     // The nullable JSON column on users, and the key in it, that records the last version seen.
     'user_column' => 'preferences',
@@ -18,6 +18,42 @@ return [
 
     // Keyed by version, one entry per release.
     'changelog' => [
+
+        '0.0.27' => [
+            'title' => 'A bigger Live map',
+            'features' => [
+                [
+                    'icon' => 'heroicon-o-map',
+                    'title' => 'The map fills the page',
+                    'description' => 'The Live map now uses the full width beside the menu and the height of the window.',
+                ],
+                [
+                    'icon' => 'heroicon-o-queue-list',
+                    'title' => 'Warnings and Layers on the map',
+                    'description' => 'Two buttons at the top right replace the side panel. Warnings lists what is in view. Layers holds the warning types, SPC layers and My places. A button is marked if something inside is unavailable or incomplete.',
+                ],
+                [
+                    'icon' => 'heroicon-o-play',
+                    'title' => 'Radar controls on the map',
+                    'description' => 'Play controls and the reflectivity legend now sit along the bottom of the map.',
+                ],
+                [
+                    'icon' => 'heroicon-o-device-phone-mobile',
+                    'title' => 'Better on phones',
+                    'description' => 'The same two buttons replace the bottom drawer, and radar settings are behind a gear button.',
+                ],
+                [
+                    'icon' => 'heroicon-o-book-open',
+                    'title' => 'For self-hosters',
+                    'description' => 'A rewritten README with screenshots, a security policy for reporting vulnerabilities privately, and forms for bug reports and feature requests.',
+                ],
+                [
+                    'icon' => 'heroicon-o-arrow-up-circle',
+                    'title' => 'Upgrading',
+                    'description' => 'No database migration or new settings. If you are coming from a version before 0.0.25, follow the 0.0.25 upgrade steps.',
+                ],
+            ],
+        ],
 
         '0.0.26' => [
             'title' => 'Current Days 4-8 outlook',
