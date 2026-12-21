@@ -32,7 +32,7 @@ use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
 
 #[Fillable(['name', 'email', 'password', 'is_test_account', 'unit_system', 'timezone'])]
-#[Hidden(['password', 'remember_token', 'app_authentication_secret'])]
+#[Hidden(['password', 'remember_token', 'app_authentication_secret', 'place_file_places_token_hash', 'place_file_live_token_hash'])]
 class User extends Authenticatable implements FilamentUser, HasAppAuthentication, HasAppAuthenticationRecovery, HasPasskeysAuthentication, MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */

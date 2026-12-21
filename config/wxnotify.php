@@ -111,6 +111,19 @@ return [
     */
     'app_alert_uri' => 'wxnotify://alert',
 
+    /*
+    |--------------------------------------------------------------------------
+    | Radar place files
+    |--------------------------------------------------------------------------
+    |
+    | live_max_age_minutes   A phone or Traccar position older than this is left out of the
+    |                        private Live position file, so a stale fix never shows as current.
+    |
+    */
+    'place_files' => [
+        'live_max_age_minutes' => 180,
+    ],
+
     'map' => [
         'warning_radius_miles' => 150,
         'max_warnings' => 100,
