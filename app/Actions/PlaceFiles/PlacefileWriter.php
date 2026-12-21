@@ -108,6 +108,18 @@ class PlacefileWriter
      */
     private static function polygons(array $geometry): array
     {
+        if (($geometry['type'] ?? null) === 'GeometryCollection') {
+            $polygons = [];
+
+            foreach (is_array($geometry['geometries'] ?? null) ? $geometry['geometries'] : [] as $part) {
+                if (is_array($part)) {
+                    array_push($polygons, ...self::polygons($part));
+                }
+            }
+
+            return $polygons;
+        }
+
         $coordinates = $geometry['coordinates'] ?? null;
 
         if (! is_array($coordinates)) {

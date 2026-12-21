@@ -84,3 +84,11 @@ test('a comment is one line starting with a semicolon', function () {
 
     expect($text)->toContain("\n; Day 4 unavailable second line\n");
 });
+
+test('a geometry collection draws each polygon it holds', function () {
+    $collection = ['type' => 'GeometryCollection', 'geometries' => [squarePolygon(), ['type' => 'Point', 'coordinates' => [-97.0, 35.0]], squarePolygon()]];
+
+    $text = (new PlacefileWriter('T', 60))->polygon($collection, '#ffffff', 100, 'x')->render();
+
+    expect(substr_count($text, "Polygon:\n"))->toBe(2);
+});
