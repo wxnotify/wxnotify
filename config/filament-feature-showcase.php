@@ -6,7 +6,7 @@
  */
 return [
 
-    'current' => '0.0.28',
+    'current' => '0.0.29',
 
     // The nullable JSON column on users, and the key in it, that records the last version seen.
     'user_column' => 'preferences',
@@ -18,6 +18,22 @@ return [
 
     // Keyed by version, one entry per release.
     'changelog' => [
+
+        '0.0.29' => [
+            'title' => 'Phones keep their location when they sign in again',
+            'features' => [
+                [
+                    'icon' => 'heroicon-o-map-pin',
+                    'title' => 'Phone location survives a lost sign-in',
+                    'description' => 'If the app loses its sign-in and you sign in again, sharing the phone\'s location now reuses the location you already had instead of creating a second one. Its alerts stay attached, and the old sign-in\'s location sharing is switched off. It matches on the phone\'s name, so two phones on one account with the same name would share one location.',
+                ],
+                [
+                    'icon' => 'heroicon-o-arrow-up-circle',
+                    'title' => 'Upgrading',
+                    'description' => 'No database migration or new settings, and no new app build is needed. A phone that has already made a duplicate keeps it until you delete it from the dashboard. If you are coming from a version before 0.0.25, follow the 0.0.25 upgrade steps.',
+                ],
+            ],
+        ],
 
         '0.0.28' => [
             'title' => '10-day forecast',
