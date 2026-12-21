@@ -34,7 +34,7 @@ test('an active Mesoscale Discussion is drawn as a fill and outline with its num
 
     expect($text)->toStartWith("Title: WxNotify SPC Mesoscale Discussions\nRefreshSeconds: 120\n")
         ->and($text)->toContain("Polygon:\n")
-        ->and($text)->toContain('Line: 2, 0, MD 1572: PARTS OF WESTERN ARIZONA');
+        ->and($text)->toContain('Line: 3, 0, MD 1572: PARTS OF WESTERN ARIZONA');
 });
 
 test('an ended Mesoscale Discussion is not drawn', function () {
