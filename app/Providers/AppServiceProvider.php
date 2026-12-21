@@ -90,6 +90,12 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('app-outlook-map', fn (Request $request) => Limit::perMinute(60)
             ->by('app-outlook-map:'.(ClientIp::for($request) ?? $request->ip())));
 
+        RateLimiter::for('place-files', fn (Request $request) => Limit::perMinute(60)
+            ->by('place-files:'.(ClientIp::for($request) ?? $request->ip())));
+
+        RateLimiter::for('place-files-private', fn (Request $request) => Limit::perMinute(30)
+            ->by('place-files-private:'.hash('sha256', (string) $request->route('token')).':'.(ClientIp::for($request) ?? $request->ip())));
+
         RateLimiter::for('app-authorize', fn (Request $request) => Limit::perMinute(20)
             ->by('app-authorize:'.($request->user()?->id ?? ClientIp::for($request) ?? $request->ip())));
 
