@@ -94,6 +94,36 @@ test('signing in again on the same phone re-links its unlinked location instead 
         ->and($rule->locations()->count())->toBe(1);
 });
 
+test('signing in again with the old sign-in still alive takes over its location and ends its beacon', function () {
+    $oldToken = $this->user->createToken('Pixel 9', ['app']);
+    $old = Location::factory()->for($this->user)->mobileApp($oldToken->accessToken)->create(['label' => 'Pixel 9', 'lat' => 35.2, 'lng' => -97.4]);
+    $oldBeacon = $this->user->createToken('Location beacon - Pixel 9', ['location']);
+    $oldBeacon->accessToken->forceFill(['parent_token_id' => $oldToken->accessToken->id])->save();
+    $rule = AlertRule::factory()->for($this->user)->create();
+    $rule->locations()->attach($old->id);
+
+    sharingCall($this, 'PUT')->assertOk()->assertJsonPath('data.location_id', $old->id);
+
+    expect($this->user->locations()->count())->toBe(1)
+        ->and($old->fresh()->app_token_id)->toBe($this->phone->accessToken->id)
+        ->and((float) $old->fresh()->lat)->toBe(35.2)
+        ->and($rule->locations()->count())->toBe(1)
+        ->and(PersonalAccessToken::query()->whereKey($oldBeacon->accessToken->id)->exists())->toBeFalse()
+        ->and(PersonalAccessToken::query()->whereKey($oldToken->accessToken->id)->exists())->toBeTrue();
+});
+
+test('a location linked to a live sign-in of another name or another account is not taken over', function () {
+    $ipad = otherSharingPhone($this->user, 'iPad');
+    $foreignUser = User::factory()->create();
+    $foreign = Location::factory()->for($foreignUser)->mobileApp($foreignUser->createToken('Pixel 9', ['app'])->accessToken)->create(['label' => 'Pixel 9']);
+
+    sharingCall($this, 'PUT')->assertOk();
+
+    expect(Location::count())->toBe(3)
+        ->and($ipad->fresh()->app_token_id)->not->toBe($this->phone->accessToken->id)
+        ->and($foreign->fresh()->app_token_id)->not->toBe($this->phone->accessToken->id);
+});
+
 test('an unlinked location with another name is left alone and a new one is created', function () {
     $other = Location::factory()->for($this->user)->mobileApp()->create(['label' => 'iPad']);
 

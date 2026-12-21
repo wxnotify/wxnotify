@@ -16,8 +16,9 @@ use Spatie\Activitylog\Support\CauserResolver;
 /**
  * Turns location sharing on for one phone: finds or creates its mobile Location and mints the
  * narrow beacon token the native beacon uses. Order: the Location already linked to this app
- * token; else this user's unlinked app Location with the same device name (so signing in again
- * on the same phone does not duplicate it); else, only when the user cannot create another
+ * token; else this user's app Location with the same device name, unlinked or still tied to an
+ * earlier sign-in of that name (a phone that lost its token and signed in again leaves the old
+ * one alive, and its location must not be duplicated); else, only when the user cannot create another
  * phone location and has exactly one unlinked app Location, that one (the phone or the Location
  * was renamed, and refusing would be a dead end); else a new one, which must fit the tier's
  * separate phone-location allowance (saved places and Traccar devices do not count against it).
@@ -59,12 +60,25 @@ class EnableLocationSharing
 
     private function relinked(User $user, PersonalAccessToken $appToken): ?Location
     {
-        $location = $this->unlinkedAppLocations($user)
+        $location = Location::query()
+            ->where('user_id', $user->id)
+            ->where('type', LocationType::Mobile->value)
+            ->where('mobile_source', MobileSource::App->value)
             ->where('label', Str::limit($appToken->name, 80, ''))
+            ->where(fn (Builder $query) => $query->whereNull('app_token_id')->orWhere('app_token_id', '!=', $appToken->id))
+            ->orderByRaw('app_token_id is null desc')
             ->orderBy('id')
             ->first();
 
-        $location?->forceFill(['app_token_id' => $appToken->id])->save();
+        if ($location === null) {
+            return null;
+        }
+
+        if ($location->app_token_id !== null) {
+            PersonalAccessToken::query()->where('parent_token_id', $location->app_token_id)->delete();
+        }
+
+        $location->forceFill(['app_token_id' => $appToken->id])->save();
 
         return $location;
     }
