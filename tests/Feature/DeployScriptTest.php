@@ -20,6 +20,7 @@ case "$args" in
     *" pull"*) [[ $FAIL == pull ]] && exit 1 ;;
     *"pg_dump"*) [[ $FAIL == backup ]] && exit 1 ;;
     *"grep -qx"*) exit 1 ;;
+    *"test -w .env"*) [[ -n $WRITABLE ]] || exit 1 ;;
 esac
 exit 0
 SH);
@@ -31,11 +32,11 @@ afterEach(fn () => File::deleteDirectory($this->dir));
 /**
  * @return array{exit: int, output: string, commands: list<string>}
  */
-function deploy(array $arguments, string $input = '', bool $pending = true, string $fail = ''): array
+function deploy(array $arguments, string $input = '', bool $pending = true, string $fail = '', bool $writable = false): array
 {
     $log = test()->dir.'/log';
     $result = Process::path(base_path())
-        ->env(['PATH' => test()->dir.':/usr/bin:/bin', 'FAKE_LOG' => $log, 'PENDING' => $pending ? '1' : '', 'FAIL' => $fail])
+        ->env(['PATH' => test()->dir.':/usr/bin:/bin', 'FAKE_LOG' => $log, 'PENDING' => $pending ? '1' : '', 'FAIL' => $fail, 'WRITABLE' => $writable ? '1' : ''])
         ->input($input)
         ->timeout(30)
         ->run(['bash', 'scripts/deploy.sh', ...$arguments]);
@@ -126,4 +127,11 @@ test('going back a version needs its own confirmation', function () {
 
     expect($run['exit'])->not->toBe(0)->and($run['output'])->toContain('older');
     neverRan($run, 'up -d');
+});
+
+test('sudo is only used when the user cannot write .env', function () {
+    $run = deploy(['0.0.32'], pending: false, writable: true);
+
+    expect($run['exit'])->toBe(0)->and($run['commands'][ran($run, 'd', '> .env')])->toContain('WXNOTIFY_VERSION=0.0.32');
+    neverRan($run, 'sudo');
 });

@@ -150,11 +150,19 @@ done
 phase=done
 
 # So that a later "docker compose up -d" on a server cannot fall back to another version.
-say "Recording ${version} in each server's .env (sudo may ask for your password)"
+say "Recording ${version} in each server's .env"
+edit="s/^WXNOTIFY_VERSION=.*/WXNOTIFY_VERSION=${version}/"
 unpinned=()
 for server in "${APP_SERVERS[@]}"; do
     remote "$server" "grep -qx 'WXNOTIFY_VERSION=${version}' .env" && continue
-    ssh -t "wxnadmin@server-${server}" "sudo sed -i 's/^WXNOTIFY_VERSION=.*/WXNOTIFY_VERSION=${version}/' ${DIR}/.env" || unpinned+=("server-${server}")
+
+    if remote "$server" "test -w .env"; then
+        # Written in place: the directory need not be writable, and the file keeps its owner and mode.
+        remote "$server" "umask 077 && sed '${edit}' .env > ~/.wxnotify-env && cat ~/.wxnotify-env > .env && rm ~/.wxnotify-env" || unpinned+=("server-${server}")
+    else
+        echo "server-${server}: .env is not writable by this user, so sudo may ask for your password."
+        ssh -t "wxnadmin@server-${server}" "sudo sed -i '${edit}' ${DIR}/.env" || unpinned+=("server-${server}")
+    fi
 done
 
 say "Done"
