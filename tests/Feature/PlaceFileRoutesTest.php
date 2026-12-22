@@ -117,3 +117,15 @@ test('the listing page needs no login and shows the six public links but nothing
 
     $response->assertDontSee($token, false)->assertDontSee('/place-files/me/', false);
 });
+
+test('a valid link keeps working after the address has used up its bad-token allowance', function () {
+    $user = User::factory()->create();
+    $token = app(ManagePlaceFileLinks::class)->issue($user, PlaceFileKind::Places);
+
+    foreach (range(1, 20) as $attempt) {
+        $this->get('/place-files/me/'.str_repeat((string) ($attempt % 9), 40).'/places.txt')->assertNotFound();
+    }
+
+    $this->get("/place-files/me/{$token}/places.txt")->assertOk();
+    $this->get('/place-files/me/'.str_repeat('q', 40).'/places.txt')->assertStatus(429);
+});

@@ -4,6 +4,7 @@ use App\Actions\PlaceFiles\ManagePlaceFileLinks;
 use App\Enums\PlaceFileKind;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Spatie\Activitylog\Models\Activity;
 
 test('a link is issued once, stored only as a hash, and finds its user', function () {
     $user = User::factory()->create();
@@ -62,4 +63,18 @@ test('the hashes never appear when a user is serialised', function () {
     app(ManagePlaceFileLinks::class)->issue($user, PlaceFileKind::Places);
 
     expect(array_keys($user->fresh()->toArray()))->not->toContain('place_file_places_token_hash');
+});
+
+test('issuing and revoking a link leave an audit entry that never holds the link', function () {
+    $user = User::factory()->create();
+    $this->actingAs($user);
+
+    $token = app(ManagePlaceFileLinks::class)->issue($user, PlaceFileKind::Live);
+    app(ManagePlaceFileLinks::class)->revoke($user, PlaceFileKind::Live);
+
+    $entries = Activity::query()->whereIn('event', ['place-file-link-issued', 'place-file-link-revoked'])->orderBy('id')->get();
+
+    expect($entries->pluck('event')->all())->toBe(['place-file-link-issued', 'place-file-link-revoked'])
+        ->and($entries->every(fn ($entry): bool => $entry->causer_id === $user->id && $entry->properties['file'] === 'live'))->toBeTrue()
+        ->and(json_encode($entries->toArray()))->not->toContain($token)->not->toContain(hash('sha256', $token));
 });

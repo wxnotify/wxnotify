@@ -22,7 +22,8 @@ use Illuminate\View\View;
  * minute and marked cacheable for Cloudflare. The two private files sit behind a hashed capability token in the URL
  * (the radar programs cannot log in), are never cached, and answer every token that finds nothing (unknown, old,
  * revoked, the other kind, Live turned off) with the same empty 404; bad tokens are counted against the caller's
- * address. A token is never logged.
+ * address and only a bad token is ever refused for it (an owner whose old link is still being polled keeps a
+ * working new one). A token is never logged.
  */
 class PlaceFileController extends Controller
 {
@@ -59,13 +60,13 @@ class PlaceFileController extends Controller
         $kind = PlaceFileKind::from($file);
         $badKey = 'place-files-bad:'.(ClientIp::for($request) ?? $request->ip());
 
-        if (RateLimiter::tooManyAttempts($badKey, self::BAD_TOKEN_LIMIT)) {
-            abort(429);
-        }
-
         $user = app(ManagePlaceFileLinks::class)->userFor($token, $kind);
 
         if ($user === null) {
+            if (RateLimiter::tooManyAttempts($badKey, self::BAD_TOKEN_LIMIT)) {
+                abort(429);
+            }
+
             RateLimiter::hit($badKey, self::BAD_TOKEN_WINDOW_SECONDS);
 
             return response('', 404)->header('Cache-Control', 'private, no-store');
