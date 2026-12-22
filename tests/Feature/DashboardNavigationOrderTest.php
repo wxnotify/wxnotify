@@ -22,7 +22,7 @@ test('Map sorts before Products inside the Live Weather group', function () {
 
     $group = collect(Filament::getNavigation())->first(fn ($group) => $group->getLabel() === 'Live Weather');
 
-    expect($group->getItems()->map(fn ($item) => $item->getLabel())->values()->all())->toBe(['Map', 'Products']);
+    expect($group->getItems()->map(fn ($item) => $item->getLabel())->values()->all())->toBe(['Map', 'Products', 'Place Files']);
 });
 
 test('the panel registers every group in the order Live Weather, Alerting, Tools, Support', function () {
