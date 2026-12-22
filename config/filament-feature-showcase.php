@@ -6,7 +6,7 @@
  */
 return [
 
-    'current' => '0.0.30',
+    'current' => '0.0.31',
 
     // The nullable JSON column on users, and the key in it, that records the last version seen.
     'user_column' => 'preferences',
@@ -18,6 +18,37 @@ return [
 
     // Keyed by version, one entry per release.
     'changelog' => [
+
+        '0.0.31' => [
+            'title' => 'Monthly test messages',
+            'features' => [
+                [
+                    'icon' => 'heroicon-o-check-badge',
+                    'title' => 'Know your channels still work',
+                    'description' => 'Turn on "Monthly test" for any channel and WxNotify sends it a test on the first Tuesday of each month. Set the switch on the Channels page or in the app. It\'s off until you turn it on, it\'s free on every plan, and your profile needs a timezone first.',
+                ],
+                [
+                    'icon' => 'heroicon-o-clock',
+                    'title' => 'Your time, and quiet on severe weather days',
+                    'description' => 'Tests go out at 10:00 your time unless you choose another time under "Monthly test settings" on the Channels page. If any of your saved places has a Slight risk or higher that day, the test is skipped. You can choose a different risk level there too.',
+                ],
+                [
+                    'icon' => 'heroicon-o-list-bullet',
+                    'title' => 'See what happened',
+                    'description' => 'Each channel shows its last result: sent, failed or skipped, with the reason. A skipped test isn\'t retried until next month. Test messages don\'t appear in your alert history. SMS and voice tests may be charged by your provider like any other message, and they use a shorter wording.',
+                ],
+                [
+                    'icon' => 'heroicon-o-cog-6-tooth',
+                    'title' => 'For administrators',
+                    'description' => 'The test day can be changed under App settings, on the General tab.',
+                ],
+                [
+                    'icon' => 'heroicon-o-arrow-up-circle',
+                    'title' => 'Upgrading',
+                    'description' => 'Run the database migrations on update and restart the queue workers. The scheduler and Docker Compose files need no changes. The switch in the app needs a new app build; update the server first. If you are coming from a version before 0.0.25, follow the 0.0.25 steps first.',
+                ],
+            ],
+        ],
 
         '0.0.30' => [
             'title' => 'Radar place files for GR2Analyst, GRLevel3 and Supercell-Wx',
