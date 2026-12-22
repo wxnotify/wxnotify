@@ -4,6 +4,7 @@ use App\Enums\ActivityAlertType;
 use App\Jobs\SendActivityAlert;
 use App\Models\ActivityAlertRule;
 use App\Models\AlertRule;
+use App\Models\AlertSchedule;
 use App\Models\Location;
 use App\Models\NotificationChannel;
 use App\Models\Product;
@@ -137,3 +138,19 @@ test('activity for an unmapped subject type dispatches nothing, even when every 
 
     Queue::assertNotPushed(SendActivityAlert::class);
 });
+
+test('creating, changing and deleting a schedule each alert for its owner', function (ActivityAlertType $type, Closure $act) {
+    Queue::fake();
+    ActivityAlertRule::factory()->create(['scope' => 'all_subscribers', 'activity_types' => [$type->value], 'is_active' => true]);
+
+    $schedule = AlertSchedule::factory()->create();
+    $ownerId = $schedule->user_id;
+    $act($schedule);
+
+    Queue::assertPushed(SendActivityAlert::class, 1);
+    Queue::assertPushed(SendActivityAlert::class, fn ($job) => $job->type === $type && $job->userId === $ownerId);
+})->with([
+    'created' => [ActivityAlertType::ScheduleCreated, fn () => null],
+    'updated' => [ActivityAlertType::ScheduleUpdated, fn (AlertSchedule $schedule) => $schedule->update(['name' => 'New name'])],
+    'deleted' => [ActivityAlertType::ScheduleDeleted, fn (AlertSchedule $schedule) => $schedule->delete()],
+]);

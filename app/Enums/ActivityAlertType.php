@@ -20,6 +20,9 @@ enum ActivityAlertType: string
     case LocationCreated = 'location_created';
     case LocationUpdated = 'location_updated';
     case LocationDeleted = 'location_deleted';
+    case ScheduleCreated = 'schedule_created';
+    case ScheduleUpdated = 'schedule_updated';
+    case ScheduleDeleted = 'schedule_deleted';
 
     public function label(): string
     {
@@ -40,6 +43,9 @@ enum ActivityAlertType: string
             self::LocationCreated => 'Location created',
             self::LocationUpdated => 'Location updated',
             self::LocationDeleted => 'Location deleted',
+            self::ScheduleCreated => 'Schedule created',
+            self::ScheduleUpdated => 'Schedule updated',
+            self::ScheduleDeleted => 'Schedule deleted',
         };
     }
 }

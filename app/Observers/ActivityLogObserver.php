@@ -5,6 +5,7 @@ namespace App\Observers;
 use App\Actions\Visibility\MatchActivityAlertRules;
 use App\Enums\ActivityAlertType;
 use App\Models\AlertRule;
+use App\Models\AlertSchedule;
 use App\Models\Location;
 use App\Models\NotificationChannel;
 use App\Models\User;
@@ -22,6 +23,11 @@ class ActivityLogObserver
             'created' => ActivityAlertType::AlertCreated,
             'updated' => ActivityAlertType::AlertUpdated,
             'deleted' => ActivityAlertType::AlertDeleted,
+        ],
+        AlertSchedule::class => [
+            'created' => ActivityAlertType::ScheduleCreated,
+            'updated' => ActivityAlertType::ScheduleUpdated,
+            'deleted' => ActivityAlertType::ScheduleDeleted,
         ],
         Location::class => [
             'created' => ActivityAlertType::LocationCreated,
@@ -73,7 +79,7 @@ class ActivityLogObserver
             return;
         }
 
-        // Belt-and-suspenders, not a currently-reachable case: all three
+        // Belt-and-suspenders, not a currently-reachable case: the
         // subject models' user_id FKs are cascadeOnDelete() with no
         // SoftDeletes anywhere, so an orphaned user_id can't exist today.
         // Kept in case that changes later.

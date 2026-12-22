@@ -37,7 +37,7 @@ class AlertRulesTable
     public static function configure(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn (Builder $query) => $query->with(['location', 'locations', 'notificationChannels', 'products', 'productLocations']))
+            ->modifyQueryUsing(fn (Builder $query) => $query->with(['location', 'locations', 'notificationChannels', 'products', 'productLocations', 'schedule']))
             ->columns([
                 TextColumn::make('displayName')
                     ->label('Alert')
@@ -63,6 +63,10 @@ class AlertRulesTable
                     ->listWithLineBreaks()
                     ->limitList(3)
                     ->expandableLimitedList()
+                    ->toggleable(),
+                TextColumn::make('schedule.name')
+                    ->label('Schedule')
+                    ->placeholder('n/a')
                     ->toggleable(),
                 ToggleColumn::make('is_active')
                     ->label('Active')

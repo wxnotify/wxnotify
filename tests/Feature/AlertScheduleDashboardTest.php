@@ -4,6 +4,8 @@ use App\Actions\Schedules\DeleteAlertSchedule;
 use App\Actions\Schedules\SaveAlertSchedule;
 use App\Exceptions\MaintenanceModeException;
 use App\Exceptions\ScheduleInUse;
+use App\Filament\Dashboard\Resources\AlertRules\Pages\ListAlertRules;
+use App\Filament\Dashboard\Resources\AlertSchedules\AlertScheduleResource;
 use App\Filament\Dashboard\Resources\AlertSchedules\Pages\ListAlertSchedules;
 use App\Models\AlertRule;
 use App\Models\AlertSchedule;
@@ -127,4 +129,26 @@ test('the page shows why a schedule was refused, on create and on edit', functio
 
 test('a quiet schedule with every day off is allowed, since it holds nothing', function () {
     expect(app(SaveAlertSchedule::class)($this->user, scheduleInput(['mode' => 'off'], ['type' => 'quiet']))->exists)->toBeTrue();
+});
+
+test('the menu shows how many schedules the subscriber has', function () {
+    $user = User::factory()->create();
+    AlertSchedule::factory()->count(2)->for($user)->create();
+    AlertSchedule::factory()->create();
+    $this->actingAs($user);
+
+    expect(AlertScheduleResource::getNavigationBadge())->toBe('2');
+});
+
+test('My Alerts lists each alert\'s schedule, and n/a where none is chosen', function () {
+    $user = User::factory()->create();
+    $schedule = AlertSchedule::factory()->for($user)->create(['name' => 'Office hours']);
+    $scheduled = AlertRule::factory()->for($user)->create(['alert_schedule_id' => $schedule->id]);
+    $unscheduled = AlertRule::factory()->for($user)->create();
+    $this->actingAs($user);
+
+    livewire(ListAlertRules::class)
+        ->assertTableColumnStateSet('schedule.name', 'Office hours', $scheduled)
+        ->assertTableColumnStateSet('schedule.name', null, $unscheduled)
+        ->assertSee('n/a');
 });

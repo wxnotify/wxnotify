@@ -47,4 +47,9 @@ class AlertScheduleResource extends Resource
             'index' => ListAlertSchedules::route('/'),
         ];
     }
+
+    public static function getNavigationBadge(): ?string
+    {
+        return (string) static::getEloquentQuery()->count();
+    }
 }
