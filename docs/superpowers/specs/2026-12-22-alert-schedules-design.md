@@ -34,7 +34,7 @@ Match the old system: a subscriber names a schedule once, sets hours per weekday
 - Active: the alert notifies only inside the listed ranges. A day that is off gets nothing.
 - Quiet: the alert is held inside the listed ranges. A day that is off holds nothing.
 
-**Tornado Warnings.** "Still send Tornado Warnings outside these hours" is ticked on a new schedule and unticked on converted or migrated ones. It covers a Tornado Warning that is new or still in effect, including emergencies. Watches, other warnings, cancellations and expirations follow the schedule. Nothing else overrides a schedule.
+**Tornado Warnings.** "Still send Tornado Warnings when this schedule holds alerts" is ticked on a new schedule and unticked on converted or migrated ones. It covers a Tornado Warning that is new or still in effect, including emergencies. Watches, other warnings, cancellations and expirations follow the schedule. Nothing else overrides a schedule.
 
 **Which alerts.** Weather alerts, SPC/WPC, lightning and threshold alerts. Daily Weather Summary and Severe Weather Outlook reports have their own send time and offer no schedule.
 

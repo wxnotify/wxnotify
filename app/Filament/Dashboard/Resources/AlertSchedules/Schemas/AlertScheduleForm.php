@@ -66,7 +66,7 @@ class AlertScheduleForm
                 ->helperText('A range that ends earlier than it starts runs past midnight.'),
             ...$days,
             Checkbox::make('send_tornado_warnings')
-                ->label('Still send Tornado Warnings outside these hours')
+                ->label('Still send Tornado Warnings when this schedule holds alerts')
                 ->default(true),
         ]);
     }
