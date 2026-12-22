@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\V1\ActiveAlertController;
 use App\Http\Controllers\Api\V1\AlertController;
 use App\Http\Controllers\Api\V1\AlertRuleController;
 use App\Http\Controllers\Api\V1\AlertRuleOptionsController;
+use App\Http\Controllers\Api\V1\AlertScheduleController;
 use App\Http\Controllers\Api\V1\AppTokenController;
 use App\Http\Controllers\Api\V1\ChannelController;
 use App\Http\Controllers\Api\V1\LocationController;
@@ -62,6 +63,10 @@ Route::prefix('v1')->group(function (): void {
         Route::get('/locations/{id}', [SavedLocationController::class, 'show'])->whereNumber('id')->name('api.v1.locations.show');
         Route::put('/locations/{id}', [SavedLocationController::class, 'update'])->whereNumber('id')->name('api.v1.locations.update');
         Route::delete('/locations/{id}', [SavedLocationController::class, 'destroy'])->whereNumber('id')->name('api.v1.locations.destroy');
+        Route::get('/schedules', [AlertScheduleController::class, 'index'])->name('api.v1.schedules.index');
+        Route::post('/schedules', [AlertScheduleController::class, 'store'])->name('api.v1.schedules.store');
+        Route::put('/schedules/{id}', [AlertScheduleController::class, 'update'])->whereNumber('id')->name('api.v1.schedules.update');
+        Route::delete('/schedules/{id}', [AlertScheduleController::class, 'destroy'])->whereNumber('id')->name('api.v1.schedules.destroy');
         Route::get('/channel-types', [ChannelController::class, 'types'])->name('api.v1.channel-types');
         Route::get('/channels', [ChannelController::class, 'index'])->name('api.v1.channels.index');
         Route::post('/channels', [ChannelController::class, 'store'])->middleware('throttle:app-channel-send')->name('api.v1.channels.store');
