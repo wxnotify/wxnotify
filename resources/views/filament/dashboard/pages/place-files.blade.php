@@ -1,12 +1,16 @@
 <x-filament-panels::page>
-    <x-filament::section heading="Public files" description="Add any of these to GR2Analyst, GRLevel3 or Supercell-Wx as a placefile. They are the same for everyone and update on their own.">
-        <p class="mb-4 text-sm">
-            Radar programs:
-            <a href="https://www.grlevelx.com/gr2analyst/" target="_blank" rel="noopener noreferrer" class="font-medium text-primary-600 hover:underline dark:text-primary-400">GR2Analyst</a>,
-            <a href="https://www.grlevelx.com/grlevel3/" target="_blank" rel="noopener noreferrer" class="font-medium text-primary-600 hover:underline dark:text-primary-400">GRLevel3</a>,
-            <a href="https://supercell-wx.readthedocs.io/" target="_blank" rel="noopener noreferrer" class="font-medium text-primary-600 hover:underline dark:text-primary-400">Supercell Wx</a>.
-        </p>
+    @php
+        $linkClass = 'font-medium text-primary-600 hover:underline dark:text-primary-400';
+        $publicDescription = new \Illuminate\Support\HtmlString(
+            'Add any of these to '
+            .'<a href="https://www.grlevelx.com/gr2analyst/" target="_blank" rel="noopener noreferrer" class="'.$linkClass.'">GR2Analyst</a>, '
+            .'<a href="https://www.grlevelx.com/grlevel3/" target="_blank" rel="noopener noreferrer" class="'.$linkClass.'">GRLevel3</a> or '
+            .'<a href="https://supercell-wx.readthedocs.io/" target="_blank" rel="noopener noreferrer" class="'.$linkClass.'">Supercell-Wx</a>'
+            .' as a placefile. They are the same for everyone and update on their own.'
+        );
+    @endphp
 
+    <x-filament::section heading="Public files" :description="$publicDescription">
         <ul class="space-y-3">
             @foreach ($this->publicFiles() as $label => $url)
                 <li x-data="{ copied: false }">

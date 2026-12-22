@@ -16,7 +16,7 @@
         Add a URL below as a placefile in
         <a href="https://www.grlevelx.com/gr2analyst/" target="_blank" rel="noopener noreferrer" class="underline">GR2Analyst</a>,
         <a href="https://www.grlevelx.com/grlevel3/" target="_blank" rel="noopener noreferrer" class="underline">GRLevel3</a> or
-        <a href="https://supercell-wx.readthedocs.io/" target="_blank" rel="noopener noreferrer" class="underline">Supercell Wx</a>.
+        <a href="https://supercell-wx.readthedocs.io/" target="_blank" rel="noopener noreferrer" class="underline">Supercell-Wx</a>.
         They are free and need no account.
     </p>
 
