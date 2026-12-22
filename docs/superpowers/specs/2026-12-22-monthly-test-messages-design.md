@@ -37,19 +37,19 @@ With no severe weather nearby, a subscriber cannot tell "all quiet" from "my ale
 
 ## Behaviour (my calls, to check)
 
-1. **Catch-up:** the command runs every 15 minutes and sends once the chosen time has passed, any time up to local midnight that day. A missed whole day is not sent late.
-2. **Outlook unavailable:** wait and retry through the day; if it is still unavailable at midnight, record "Skipped: could not check the outlook". Unknown is not treated as safe.
+1. **On time or skipped (owner's rule):** there is no retrying. "On time" is within 30 minutes of the chosen time (my figure; the command runs every 15 minutes). If the system was down and the first chance comes later, the channel records "Skipped: WxNotify was unavailable at the scheduled time", on that day or the next time it runs that month. A queued send that has waited past the window is skipped the same way.
+2. **Outlook cannot be checked (owner's rule):** record "Skipped: could not check the severe weather outlook" at once. No later attempt. Unknown is not treated as safe.
 3. **No saved locations:** nothing to check, so the test is sent.
 4. **Which channels:** only verified, live channels the account may currently use. A dormant phone, unverified channel or a type above the account's tier records "Not sent" with the reason.
 5. **Failures:** one attempt, recorded as "Failed". No automatic retry, so a paid channel (SMS, voice) is never charged twice.
-6. **No timezone on the account:** turning the checkbox on asks for one first.
+6. **No timezone on the account:** turning the checkbox on asks for one first. Opting in (or moving the time) after this month's scheduled time starts next month, and records nothing for this one.
 7. **Where the time and threshold are set:** web only for now.
 8. **Not an alert:** a test adds nothing to the app's alert inbox or unread badge.
 9. **Message:** title "WxNotify monthly test"; body: `This is a monthly test from WxNotify. There is no weather hazard. If you received this, "<channel label>" is working.`
 
 ## Parts
 
-- **Data:** on `notification_channels`: the opt-in flag, last result, its date, and the month it covers (the once-per-month guard). On `users`: test time and risk threshold. One staff setting: the weekday.
+- **Data:** on `notification_channels`: the opt-in flag and when it was turned on, last result, its date, and the month it covers (the once-per-month guard). On `users`: test time and risk threshold. One staff setting: the weekday.
 - **Command:** finds due opted-in channels, groups by subscriber, checks the outlook once per run, claims each channel for the month before queueing, so overlapping runs cannot send twice.
 - **Job:** sends through the existing `ChannelDispatcher` with `type => test`, records the result.
 - **Outlook check:** `FetchSpcOutlooks` day 1 categorical layers with `LocationsInOutlookAreas`.
@@ -58,7 +58,7 @@ With no severe weather nearby, a subscriber cannot tell "all quiet" from "my ale
 
 ## Tests that matter
 
-First-weekday dates across months; timezones either side of midnight; each threshold boundary and the skip applying to all channels; outlook unavailable; two overlapping runs sending once; dormant, unverified and over-tier channels; another user's channel cannot be toggled.
+First-weekday dates across months; timezones either side of midnight; each threshold boundary and the skip applying to all channels; outlook unavailable and late runs both record a skip and never send; two overlapping runs sending once; dormant, unverified and over-tier channels; another user's channel cannot be toggled.
 
 ## Left to the builder
 
