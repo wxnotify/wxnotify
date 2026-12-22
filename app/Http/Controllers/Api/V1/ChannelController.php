@@ -7,11 +7,14 @@ use App\Actions\Channels\DeleteChannel;
 use App\Actions\Channels\DispatchChannelConfirmationCode;
 use App\Actions\Channels\RenameChannel;
 use App\Actions\Channels\SendTestNotification;
+use App\Actions\Channels\SetMonthlyTest;
 use App\Actions\Channels\VerifyChannelConfirmationCode;
 use App\Exceptions\ChannelCodeNotSent;
 use App\Exceptions\ChannelManagedByApp;
+use App\Exceptions\TimezoneRequired;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\RenameChannelRequest;
+use App\Http\Requests\SetChannelMonthlyTestRequest;
 use App\Http\Requests\StoreChannelRequest;
 use App\Http\Requests\VerifyChannelRequest;
 use App\Http\Resources\Api\V1\ChannelResource;
@@ -128,6 +131,23 @@ class ChannelController extends Controller
     public function update(RenameChannelRequest $request, int $id, RenameChannel $rename): ChannelResource
     {
         return new ChannelResource($rename($request->user(), $this->find($request, $id), $request->validated('label')));
+    }
+
+    /**
+     * Unlike the other channel writes this takes the phone's own channel too: a monthly test is how its push is proved.
+     */
+    public function monthlyTest(SetChannelMonthlyTestRequest $request, int $id, SetMonthlyTest $set): ChannelResource|JsonResponse
+    {
+        $user = $request->user();
+        $channel = $user->notificationChannels()->find($id) ?? abort(404);
+
+        try {
+            $this->asUser($user, fn () => $set($user, $channel, $request->boolean('enabled')));
+        } catch (TimezoneRequired $e) {
+            return response()->json(['error' => 'timezone_required', 'message' => $e->getMessage()], 409);
+        }
+
+        return new ChannelResource($channel);
     }
 
     public function destroy(Request $request, int $id, DeleteChannel $delete): Response

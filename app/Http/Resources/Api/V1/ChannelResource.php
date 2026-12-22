@@ -37,6 +37,13 @@ class ChannelResource extends JsonResource
             'verified' => $channel->isVerified(),
             'managed_by_app' => $channel->channel_type === 'mobile_push',
             'created_at' => $channel->created_at?->toIso8601String(),
+            'monthly_test' => [
+                'enabled' => (bool) $channel->monthly_test_enabled,
+                'result' => $channel->monthly_test_result?->value,
+                'result_label' => $channel->monthly_test_result?->label(),
+                'detail' => $channel->monthly_test_detail,
+                'at' => $channel->monthly_test_result_at?->toIso8601String(),
+            ],
         ];
     }
 }

@@ -68,6 +68,7 @@ Route::prefix('v1')->group(function (): void {
         Route::post('/channels/{id}/verify', [ChannelController::class, 'verify'])->whereNumber('id')->name('api.v1.channels.verify');
         Route::post('/channels/{id}/resend', [ChannelController::class, 'resend'])->whereNumber('id')->middleware('throttle:app-channel-send')->name('api.v1.channels.resend');
         Route::post('/channels/{id}/test', [ChannelController::class, 'test'])->whereNumber('id')->middleware('throttle:app-channel-send')->name('api.v1.channels.test');
+        Route::put('/channels/{id}/monthly-test', [ChannelController::class, 'monthlyTest'])->whereNumber('id')->name('api.v1.channels.monthly-test');
         Route::put('/channels/{id}', [ChannelController::class, 'update'])->whereNumber('id')->name('api.v1.channels.update');
         Route::delete('/channels/{id}', [ChannelController::class, 'destroy'])->whereNumber('id')->name('api.v1.channels.destroy');
         Route::get('/map', MapController::class)->name('api.v1.map');
