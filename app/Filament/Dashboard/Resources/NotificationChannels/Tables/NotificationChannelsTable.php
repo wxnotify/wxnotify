@@ -4,8 +4,10 @@ namespace App\Filament\Dashboard\Resources\NotificationChannels\Tables;
 
 use App\Actions\Channels\DispatchChannelConfirmationCode;
 use App\Actions\Channels\SendTestNotification;
+use App\Actions\Channels\SetMonthlyTest;
 use App\Actions\Channels\VerifyChannelConfirmationCode;
 use App\Exceptions\ChannelCodeThrottled;
+use App\Exceptions\TimezoneRequired;
 use App\Models\NotificationChannel;
 use App\Support\AlertNameSummary;
 use App\Support\ChannelDeletionGuard;
@@ -13,6 +15,7 @@ use App\Support\ChannelTypes\ChannelTypeRegistry;
 use App\Support\ChannelTypes\Contracts\ByoChannelType;
 use App\Support\ChannelTypes\WebhookChannelType;
 use App\Support\Delivery\ChannelDispatcher;
+use App\Support\Timezones;
 use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
@@ -22,6 +25,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ToggleColumn;
 use Filament\Tables\Table;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
@@ -50,6 +54,16 @@ class NotificationChannelsTable
                     ->label('Verified')
                     ->boolean()
                     ->getStateUsing(fn (NotificationChannel $record): bool => $record->isVerified()),
+                ToggleColumn::make('monthly_test_enabled')
+                    ->label('Monthly test')
+                    ->updateStateUsing(fn (NotificationChannel $record, bool $state): bool => self::setMonthlyTest($record, $state)),
+                TextColumn::make('monthly_test_result')
+                    ->label('Last monthly test')
+                    ->placeholder('—')
+                    ->wrap()
+                    ->state(fn (NotificationChannel $record): ?string => $record->monthly_test_result === null ? null : $record->monthly_test_result->label()
+                        .($record->monthly_test_result_at === null ? '' : ' ('.$record->monthly_test_result_at->setTimezone(Timezones::normalise($record->user->timezone) ?? 'UTC')->format('M j').')'))
+                    ->description(fn (NotificationChannel $record): ?string => $record->monthly_test_detail),
                 TextColumn::make('created_at')
                     ->label('Added')
                     ->dateTime()
@@ -124,6 +138,7 @@ class NotificationChannelsTable
                     ->mutateRecordDataUsing(fn (NotificationChannel $record): array => [
                         'label' => $record->label,
                         'channel_type' => $record->channel_type,
+                        'monthly_test_enabled' => $record->monthly_test_enabled,
                         ...($record->channel_type === 'webhook' ? WebhookChannelType::formFromConfig($record->config) : []),
                     ])
                     ->using(self::saveChannel(...)),
@@ -176,6 +191,20 @@ class NotificationChannelsTable
     }
 
     /**
+     * Returns the state the channel ends up in, which is off when the account has no timezone yet.
+     */
+    private static function setMonthlyTest(NotificationChannel $record, bool $enabled): bool
+    {
+        try {
+            app(SetMonthlyTest::class)(auth()->user(), $record, $enabled);
+        } catch (TimezoneRequired) {
+            Notification::make()->danger()->title('Set your timezone in your profile first')->send();
+        }
+
+        return $record->monthly_test_enabled;
+    }
+
+    /**
      * Persist an edited channel.
      *
      * For a webhook channel the flat option fields are folded back into the
@@ -192,8 +221,12 @@ class NotificationChannelsTable
      */
     private static function saveChannel(NotificationChannel $record, array $data): NotificationChannel
     {
+        if (array_key_exists('monthly_test_enabled', $data)) {
+            self::setMonthlyTest($record, (bool) $data['monthly_test_enabled']);
+        }
+
         if ($record->channel_type !== 'webhook') {
-            $record->update(Arr::except($data, ['config']));
+            $record->update(Arr::except($data, ['config', 'monthly_test_enabled']));
 
             return $record;
         }

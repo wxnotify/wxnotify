@@ -7,6 +7,7 @@ use App\Models\NotificationChannel;
 use App\Support\ChannelTypes\ChannelTypeRegistry;
 use App\Support\ChannelTypes\WebhookChannelType;
 use Filament\Actions\Action;
+use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Group;
@@ -72,6 +73,10 @@ class NotificationChannelForm
                             ->visible(fn (Get $get): bool => filled($get('apprise_url_preview')))
                             ->action(fn (Set $set) => $set('apprise_url_preview', null)),
                     ])
+                    ->columnSpanFull(),
+                Checkbox::make('monthly_test_enabled')
+                    ->label('Monthly test')
+                    ->helperText('A test message on this channel once a month, so you know it still works. Skipped on severe weather days.')
                     ->columnSpanFull(),
                 // The webhook options, flat (`url`, `method`, …) rather than
                 // `config.*`: a dotted field dehydrates to an empty `config`
