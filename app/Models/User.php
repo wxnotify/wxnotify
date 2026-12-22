@@ -53,6 +53,14 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
                 $user->is_staff = true;
             }
         });
+
+        // Both move an account in or out of the monthly test run, so a month whose instant already passed is left
+        // alone rather than recorded as missed (see DispatchMonthlyTests).
+        static::updating(function (User $user): void {
+            if ($user->isDirty(['timezone', 'deletion_requested_at'])) {
+                $user->monthly_test_settings_changed_at = now();
+            }
+        });
     }
 
     public function isPendingDeletion(): bool

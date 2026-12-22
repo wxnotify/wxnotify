@@ -27,7 +27,9 @@ class SendMonthlyTest implements ShouldQueue
         public string $period,
         public string $deadline,
     ) {
-        $this->onQueue('deliveries');
+        // Not `deliveries`: tests are queued in bursts and must never be ahead of a weather alert. The workers read
+        // `broadcasts` last, so no deploy needs a new queue name.
+        $this->onQueue('broadcasts');
     }
 
     public function handle(ChannelDispatcher $dispatcher): void

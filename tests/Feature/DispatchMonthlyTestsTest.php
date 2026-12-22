@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\Account\CancelAccountDeletion;
 use App\Actions\Weather\FetchSpcOutlooks;
 use App\Enums\MonthlyTestResult;
 use App\Jobs\SendMonthlyTest;
@@ -63,7 +64,8 @@ test('a due channel is claimed and queued once, however often the command runs',
     monthlyTestRun(15);
 
     Queue::assertPushed(SendMonthlyTest::class, 1);
-    Queue::assertPushedOn('deliveries', SendMonthlyTest::class);
+    // Behind every alert: the workers read `broadcasts` after `deliveries` and `default`.
+    Queue::assertPushedOn('broadcasts', SendMonthlyTest::class);
     expect($channel->refresh()->monthly_test_result)->toBe(MonthlyTestResult::Sending)
         ->and($channel->monthly_test_period)->toBe('2027-01');
 });
@@ -133,6 +135,15 @@ test('a change after the instant records nothing', function (Closure $change) {
 })->with([
     'opting in' => fn (NotificationChannel $channel) => $channel->forceFill(['monthly_test_enabled_at' => Carbon::parse(MONTHLY_TEST_AT, 'UTC')->addMinute()])->save(),
     'changing the time or threshold' => fn (NotificationChannel $channel) => $channel->user->forceFill(['monthly_test_settings_changed_at' => Carbon::parse(MONTHLY_TEST_AT, 'UTC')->addMinute()])->save(),
+    'a timezone change' => function (NotificationChannel $channel): void {
+        test()->travelTo(Carbon::parse(MONTHLY_TEST_AT, 'UTC')->addMinute());
+        $channel->user->update(['timezone' => 'America/New_York']);
+    },
+    'a cancelled account deletion' => function (NotificationChannel $channel): void {
+        $channel->user->forceFill(['deletion_requested_at' => Carbon::parse(MONTHLY_TEST_AT, 'UTC')->subDays(2)])->saveQuietly();
+        test()->travelTo(Carbon::parse(MONTHLY_TEST_AT, 'UTC')->addMinute());
+        app(CancelAccountDeletion::class)($channel->user);
+    },
     'a weekday change by staff' => function (): void {
         $settings = app(GeneralSettings::class);
         $settings->monthly_test_weekday_changed_at = Carbon::parse(MONTHLY_TEST_AT, 'UTC')->addMinute()->toIso8601String();
