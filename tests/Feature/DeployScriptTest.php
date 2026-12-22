@@ -20,7 +20,7 @@ case "$args" in
     *" pull"*) [[ $FAIL == pull ]] && exit 1 ;;
     *"pg_dump"*) [[ $FAIL == backup ]] && exit 1 ;;
     *"grep -qx"*) exit 1 ;;
-    *"test -w .env"*) [[ -n $WRITABLE ]] || exit 1 ;;
+    *"test -w .env"*) [[ $FAIL == env ]] && exit 1 ;;
 esac
 exit 0
 SH);
@@ -32,11 +32,11 @@ afterEach(fn () => File::deleteDirectory($this->dir));
 /**
  * @return array{exit: int, output: string, commands: list<string>}
  */
-function deploy(array $arguments, string $input = '', bool $pending = true, string $fail = '', bool $writable = false): array
+function deploy(array $arguments, string $input = '', bool $pending = true, string $fail = ''): array
 {
     $log = test()->dir.'/log';
     $result = Process::path(base_path())
-        ->env(['PATH' => test()->dir.':/usr/bin:/bin', 'FAKE_LOG' => $log, 'PENDING' => $pending ? '1' : '', 'FAIL' => $fail, 'WRITABLE' => $writable ? '1' : ''])
+        ->env(['PATH' => test()->dir.':/usr/bin:/bin', 'FAKE_LOG' => $log, 'PENDING' => $pending ? '1' : '', 'FAIL' => $fail])
         ->input($input)
         ->timeout(30)
         ->run(['bash', 'scripts/deploy.sh', ...$arguments]);
@@ -82,7 +82,7 @@ test('with migrations pending, workers stop, the database is backed up, then one
         ran($run, 'a', 'view:clear'),
         ran($run, 'd', 'up -d --wait'),
         ran($run, 'c', 'up -d --wait'),
-        ran($run, 'a', 'sudo sed'),
+        ran($run, 'a', 'sed -i'),
     ];
     $sorted = $order;
     sort($sorted);
@@ -109,8 +109,8 @@ test('nothing changes when the operator does not agree, or the version cannot be
     expect($run['exit'])->not->toBe(0);
     neverRan($run, ' stop ');
     neverRan($run, 'up -d');
-    neverRan($run, 'sudo sed');
-})->with(['declined' => ['no'."\n", ''], 'no answer' => ['', ''], 'pull fails' => ["yes\n", 'pull']]);
+    neverRan($run, 'sed -i');
+})->with(['declined' => ['no'."\n", ''], 'no answer' => ['', ''], 'pull fails' => ["yes\n", 'pull'], '.env not writable' => ["yes\n", 'env']]);
 
 test('when the backup or the migration fails with nothing applied, the old containers are started again', function (string $fail) {
     $run = deploy(['0.0.32'], "yes\n", fail: $fail);
@@ -129,9 +129,14 @@ test('going back a version needs its own confirmation', function () {
     neverRan($run, 'up -d');
 });
 
-test('sudo is only used when the user cannot write .env', function () {
-    $run = deploy(['0.0.32'], pending: false, writable: true);
+test('it signs in as www-data, needs no sudo, and saves a fast-compressed backup it can write', function () {
+    $run = deploy(['0.0.32'], "yes\n");
 
-    expect($run['exit'])->toBe(0)->and($run['commands'][ran($run, 'd', '> .env')])->toContain('WXNOTIFY_VERSION=0.0.32');
+    expect($run['exit'])->toBe(0)
+        ->and(collect($run['commands'])->every(fn (string $command): bool => str_contains($command, 'www-data@server-')))->toBeTrue();
     neverRan($run, 'sudo');
+
+    // www-data's home is /var/www, which it cannot write, so nothing goes under ~.
+    neverRan($run, '~');
+    expect($run['commands'][ran($run, 'b', 'pg_dump')])->toContain('-Z zstd:1')->toContain('> backups/before-0.0.32-');
 });

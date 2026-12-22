@@ -15,6 +15,8 @@
 set -euo pipefail
 
 DIR=/var/www/wxnotify
+# Owns ${DIR} and is in the docker group, so nothing here needs sudo.
+SSH_USER=www-data
 APP_SERVERS=(a d c)
 
 usage() {
@@ -32,7 +34,7 @@ die() { echo "ERROR: $*" >&2; exit 1; }
 remote() {
     local server=$1
     shift
-    ssh -n -o ConnectTimeout=10 "wxnadmin@server-${server}" "cd ${DIR} && $*"
+    ssh -n -o ConnectTimeout=10 "${SSH_USER}@server-${server}" "cd ${DIR} && $*"
 }
 
 # docker compose on a server, for the version being deployed whatever its .env says.
@@ -62,9 +64,9 @@ restore_instructions() {
     cat >&2 <<TEXT
 
 The database may be partly migrated, so nothing was restarted. Alerts are NOT being delivered.
-  Look:      ssh wxnadmin@server-a, then in ${DIR}: WXNOTIFY_VERSION=${version} docker compose run --rm --no-deps front-end php artisan migrate:status
+  Look:      ssh ${SSH_USER}@server-a, then in ${DIR}: WXNOTIFY_VERSION=${version} docker compose run --rm --no-deps front-end php artisan migrate:status
   Try again: $0 ${version}
-  Go back:   restore the backup on server-b (~/wxnotify-backups/), then run 'docker compose start' on servers a, d and c.
+  Go back:   restore the backup on server-b (${DIR}/backups/), then run 'docker compose start' on servers a, d and c.
 TEXT
 }
 
@@ -93,7 +95,10 @@ trap 'exit 130' INT TERM
 
 say "Checking the servers"
 for server in a b c d; do
-    remote "$server" "test -f compose.yaml" || die "Cannot reach server-${server}, or it has no ${DIR}/compose.yaml. Nothing was changed."
+    remote "$server" "test -f compose.yaml" || die "Cannot reach server-${server} as ${SSH_USER}, or it has no ${DIR}/compose.yaml. Nothing was changed."
+done
+for server in "${APP_SERVERS[@]}"; do
+    remote "$server" "test -w .env" || die "${SSH_USER} cannot write ${DIR}/.env on server-${server}. Nothing was changed."
 done
 
 running=$(remote a 'docker inspect --format "{{index .Config.Labels \"org.opencontainers.image.version\"}}" $(docker compose ps -q front-end)' || true)
@@ -127,13 +132,14 @@ if grep -q 'Pending' <<<"$pending_before"; then
     done
 
     say "Backing up the database on server-b"
-    backup="wxnotify-backups/before-${version}-$(date -u +%Y%m%dT%H%M%SZ).dump"
-    # umask first, so the dump is private from the moment it exists.
-    remote b "umask 077 && mkdir -p ~/wxnotify-backups \
-        && WXNOTIFY_VERSION=${version} docker compose exec -T pgsql sh -c 'pg_dump -U \"\$POSTGRES_USER\" -Fc \"\$POSTGRES_DB\"' > ~/${backup}.partial \
-        && test -s ~/${backup}.partial && mv ~/${backup}.partial ~/${backup}" \
+    backup="backups/before-${version}-$(date -u +%Y%m%dT%H%M%SZ).dump"
+    # umask first, so the dump is private from the moment it exists. zstd:1 because the default is slow on the
+    # stored product text, and delivery is stopped while this runs.
+    remote b "umask 077 && mkdir -p backups \
+        && WXNOTIFY_VERSION=${version} docker compose exec -T pgsql sh -c 'pg_dump -U \"\$POSTGRES_USER\" -Fc -Z zstd:1 \"\$POSTGRES_DB\"' > ${backup}.partial \
+        && test -s ${backup}.partial && mv ${backup}.partial ${backup}" \
         || die "The backup failed."
-    echo "Saved server-b:~/${backup}"
+    echo "Saved server-b:${DIR}/${backup}"
 
     say "Migrating"
     compose a "run --rm --no-deps -T front-end php artisan migrate --force" || die "The migration failed."
@@ -151,18 +157,10 @@ phase=done
 
 # So that a later "docker compose up -d" on a server cannot fall back to another version.
 say "Recording ${version} in each server's .env"
-edit="s/^WXNOTIFY_VERSION=.*/WXNOTIFY_VERSION=${version}/"
 unpinned=()
 for server in "${APP_SERVERS[@]}"; do
     remote "$server" "grep -qx 'WXNOTIFY_VERSION=${version}' .env" && continue
-
-    if remote "$server" "test -w .env"; then
-        # Written in place: the directory need not be writable, and the file keeps its owner and mode.
-        remote "$server" "umask 077 && sed '${edit}' .env > ~/.wxnotify-env && cat ~/.wxnotify-env > .env && rm ~/.wxnotify-env" || unpinned+=("server-${server}")
-    else
-        echo "server-${server}: .env is not writable by this user, so sudo may ask for your password."
-        ssh -t "wxnadmin@server-${server}" "sudo sed -i '${edit}' ${DIR}/.env" || unpinned+=("server-${server}")
-    fi
+    remote "$server" "sed -i 's/^WXNOTIFY_VERSION=.*/WXNOTIFY_VERSION=${version}/' .env" || unpinned+=("server-${server}")
 done
 
 say "Done"
