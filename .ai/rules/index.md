@@ -15,7 +15,7 @@ Before planning or editing, find the row whose globs match the file's path and r
 | app/Console/Commands/** | .ai/rules/commands.md |
 | config/filament-feature-showcase.php | .ai/rules/config.md |
 | app/Support/Delivery/** | .ai/rules/delivery.md |
-| deploy/** | .ai/rules/deploy.md |
+| deploy/**, scripts/deploy.sh | .ai/rules/deploy.md |
 | docker/emwin-byteblaster/** | .ai/rules/emwin-byteblaster.md |
 | docker/emwin-http/** | .ai/rules/emwin-http.md |
 | app/Events/** | .ai/rules/events.md |
