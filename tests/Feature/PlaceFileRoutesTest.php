@@ -129,3 +129,10 @@ test('a valid link keeps working after the address has used up its bad-token all
     $this->get("/place-files/me/{$token}/places.txt")->assertOk();
     $this->get('/place-files/me/'.str_repeat('q', 40).'/places.txt')->assertStatus(429);
 });
+
+test('the listing page links to the three radar programs\' websites', function () {
+    $this->get('/place-files')->assertOk()
+        ->assertSee('href="https://www.grlevelx.com/gr2analyst/"', false)
+        ->assertSee('href="https://www.grlevelx.com/grlevel3/"', false)
+        ->assertSee('href="https://supercell-wx.readthedocs.io/"', false);
+});

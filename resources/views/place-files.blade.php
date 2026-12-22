@@ -13,7 +13,11 @@
     <h1 class="text-2xl font-bold mb-2">Radar place files</h1>
     <p class="mb-4">
         Draw the Storm Prediction Center's outlooks, Mesoscale Discussions and watches on the radar screen you already use.
-        Add a URL below as a placefile in GR2Analyst, GRLevel3 or Supercell-Wx. They are free and need no account.
+        Add a URL below as a placefile in
+        <a href="https://www.grlevelx.com/gr2analyst/" target="_blank" rel="noopener noreferrer" class="underline">GR2Analyst</a>,
+        <a href="https://www.grlevelx.com/grlevel3/" target="_blank" rel="noopener noreferrer" class="underline">GRLevel3</a> or
+        <a href="https://supercell-wx.readthedocs.io/" target="_blank" rel="noopener noreferrer" class="underline">Supercell Wx</a>.
+        They are free and need no account.
     </p>
 
     <ul class="space-y-3">
