@@ -5,6 +5,7 @@ use App\Enums\AlertCategory;
 use App\Enums\Tier;
 use App\Enums\UnitSystem;
 use App\Models\AlertRule;
+use App\Models\AlertSchedule;
 use App\Models\AlertTemplate;
 use App\Models\Location;
 use App\Models\NotificationChannel;
@@ -72,7 +73,8 @@ test('the rule endpoints need an app token', function () {
 });
 
 test('the list is the subscriber\'s own rules, newest first, with every field the editor needs', function () {
-    $older = AlertRule::factory()->for($this->user)->create(['location_id' => $this->location->id, 'name' => 'Freeze', 'quiet_hours_start' => '22:00', 'quiet_hours_end' => '06:00']);
+    $schedule = AlertSchedule::factory()->for($this->user)->create();
+    $older = AlertRule::factory()->for($this->user)->create(['location_id' => $this->location->id, 'name' => 'Freeze', 'alert_schedule_id' => $schedule->id]);
     $newer = AlertRule::factory()->for($this->user)->lightning()->create(['location_id' => $this->location->id]);
     $older->notificationChannels()->attach($this->channel->id);
     AlertRule::factory()->create();
@@ -86,7 +88,7 @@ test('the list is the subscriber\'s own rules, newest first, with every field th
     expect($freeze)->toMatchArray([
         'name' => 'Freeze', 'display_name' => 'Freeze', 'category' => 'threshold', 'category_label' => 'Threshold Alerts',
         'is_active' => true, 'variable' => 'temperature', 'direction' => 'below', 'threshold_value' => 32.0, 'threshold_unit' => '°F',
-        'timeframe' => 'overnight', 'delivery_time' => '06:00', 'quiet_hours_start' => '22:00', 'quiet_hours_end' => '06:00',
+        'timeframe' => 'overnight', 'delivery_time' => '06:00', 'alert_schedule_id' => $schedule->id,
         'location_id' => $this->location->id, 'channel_ids' => [$this->channel->id], 'product_ids' => [], 'county_zone_codes' => [],
     ]);
 });
@@ -201,7 +203,7 @@ test('a refused request names the field and writes nothing', function (string $c
         'an unknown office' => [...validRule($this, 'weather by office'), 'wfo' => 'ZZZ'],
         'an unknown county code' => [...validRule($this, 'weather by county and zone'), 'county_zone_codes' => ['NYC999']],
         'a risk level the products do not offer' => [...validRule($this, 'spc by risk area'), 'risk_levels' => ['NOT-A-LEVEL']],
-        'quiet hours that are not clock times' => [...validRule($this, 'threshold'), 'quiet_hours_start' => '10pm'],
+        'a schedule of another subscriber' => [...validRule($this, 'threshold'), 'alert_schedule_id' => AlertSchedule::factory()->create()->id],
     };
 
     ruleCall($this, 'POST', '/api/v1/alert-rules', $body)->assertUnprocessable()->assertJsonValidationErrorFor($field);
@@ -229,7 +231,7 @@ test('a refused request names the field and writes nothing', function (string $c
     'an unknown office' => ['an unknown office', 'wfo'],
     'an unknown county code' => ['an unknown county code', 'county_zone_codes.0'],
     'a risk level the products do not offer' => ['a risk level the products do not offer', 'risk_levels.0'],
-    'quiet hours that are not clock times' => ['quiet hours that are not clock times', 'quiet_hours_start'],
+    'a schedule of another subscriber' => ['a schedule of another subscriber', 'alert_schedule_id'],
 ]);
 
 test('fields that do not apply to the chosen matching mode are dropped, not stored', function () {

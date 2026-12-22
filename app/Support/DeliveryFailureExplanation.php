@@ -79,10 +79,10 @@ final class DeliveryFailureExplanation
     {
         return match ($status) {
             'suppressed' => [
-                'reason' => 'Held back during your quiet hours.',
+                'reason' => 'Held back by the alert\'s schedule.',
                 'fix' => $inApp
-                    ? "No notification was sent. The alert is in the WxNotify app's Inbox. Change the quiet hours on the alert if you want to be notified then."
-                    : 'It is not sent later. Change the quiet hours on the alert if you want alerts to go out then.',
+                    ? "No notification was sent. The alert is in the WxNotify app's Inbox. Change the schedule on the alert if you want to be notified then."
+                    : 'It is not sent later. Change the schedule on the alert if you want alerts to go out then.',
                 'ours' => false,
                 'channels' => false,
             ],

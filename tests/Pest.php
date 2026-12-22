@@ -1,9 +1,11 @@
 <?php
 
 use App\Filament\Dashboard\Pages\ConnectChannel;
+use App\Models\AlertSchedule;
 use App\Models\ChannelType;
 use App\Models\NotificationChannel;
 use App\Models\Product;
+use App\Models\User;
 use App\Settings\IntegrationSettings;
 use App\Support\ChannelTypes\Contracts\MessagingChannelType;
 use App\Support\Delivery\BlueskyAccountGuard;
@@ -618,4 +620,12 @@ function setIntegrationSetting(string $property, mixed $value): void
     $settings = app(IntegrationSettings::class);
     $settings->{$property} = $value;
     $settings->save();
+}
+
+/** A quiet schedule around "now" in that timezone, holding tornado warnings, for the rule that will use it. */
+function quietAround(string $timezone, ?User $user = null): int
+{
+    return AlertSchedule::factory()->for($user ?? User::factory())
+        ->hours(now($timezone)->subHour()->format('H:i'), now($timezone)->addHour()->format('H:i'))
+        ->create(['send_tornado_warnings' => false])->id;
 }

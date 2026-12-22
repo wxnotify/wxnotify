@@ -4,6 +4,7 @@ use App\Actions\Weather\MatchWeatherAlertRules;
 use App\Jobs\DeliverScheduledAlert;
 use App\Jobs\DeliverWeatherAlert;
 use App\Models\AlertRule;
+use App\Models\AlertSchedule;
 use App\Models\DeliveryLog;
 use App\Models\IngestedProduct;
 use App\Models\Location;
@@ -86,7 +87,7 @@ test('the quiet-hours suppressed row records the rule\'s category', function () 
     $location = Location::factory()->create(['timezone' => 'America/Denver', 'forecast_zone_ugc' => 'COZ040']);
     $rule = AlertRule::factory()->create([
         'category' => 'weather_alerts', 'matching_mode' => 'location', 'location_id' => null,
-        'quiet_hours_start' => '22:00', 'quiet_hours_end' => '07:00',
+        'alert_schedule_id' => AlertSchedule::factory()->create()->id,
     ]);
     $rule->locations()->attach($location);
     $rule->products()->attach($tornado);

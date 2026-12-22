@@ -10,6 +10,7 @@ use App\Enums\ThresholdDirection;
 use App\Enums\ThresholdTimeframe;
 use App\Enums\ThresholdVariable;
 use App\Enums\Tier;
+use App\Models\AlertSchedule;
 use App\Models\AlertTemplate;
 use App\Models\NotificationChannel;
 use App\Models\Product;
@@ -94,6 +95,8 @@ class BuildAlertRuleOptions
             ],
             'locations' => $user->locations()->orderBy('label')->orderBy('id')->get(['id', 'label'])
                 ->map(fn ($location): array => ['id' => $location->id, 'label' => $location->label])->all(),
+            'schedules' => $user->alertSchedules()->orderBy('name')->orderBy('id')->get(['id', 'name', 'type'])
+                ->map(fn (AlertSchedule $schedule): array => ['id' => $schedule->id, 'name' => $schedule->name, 'type' => $schedule->type->value])->all(),
             'alert_limit' => $user->alertRuleLimit(),
             'alert_count' => $user->alertRules()->count(),
             'can_create_alert' => $user->canCreateAlertRule(),

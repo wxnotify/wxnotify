@@ -3,6 +3,8 @@
 namespace App\Actions\Weather;
 
 use App\Actions\Alerts\CanShowHeldAlertInApp;
+use App\Actions\Schedules\IsHeldBySchedule;
+use App\Actions\Schedules\IsTornadoWarning;
 use App\Enums\AlertCategory;
 use App\Enums\MatchingMode;
 use App\Jobs\DeliverWeatherAlert;
@@ -15,12 +17,10 @@ use App\Models\IngestedProductSegment;
 use App\Models\Location;
 use App\Models\NotificationChannel;
 use App\Support\Geography\GeographyMatch;
-use App\Support\Timezones;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection as SupportCollection;
 use Illuminate\Support\Facades\DB;
 use Throwable;
@@ -180,8 +180,8 @@ class MatchWeatherAlertRules
      */
     private function dispatchOrSuppress(AlertRule $rule, IngestedProduct $product, ?Location $matchedLocation, array $segmentIds = []): void
     {
-        $suppressed = $this->isWithinQuietHours($rule, $matchedLocation);
         $segments = $product->matchedSegments($segmentIds);
+        $suppressed = app(IsHeldBySchedule::class)($rule, $matchedLocation, app(IsTornadoWarning::class)($product, $segments));
         $eventNames = $product->eventNamesFor($segments);
 
         $rule->notificationChannels->each(function (NotificationChannel $channel) use ($rule, $product, $suppressed, $matchedLocation, $segmentIds, $segments, $eventNames): void {
@@ -281,7 +281,7 @@ class MatchWeatherAlertRules
     /**
      * "Any of the product's locations matches -> the rule fires for it": the first location, ordered
      * by location id (the relations' explicit orderBy), not attachment order, whose check succeeds wins
-     * and is the one downstream code (quiet hours, {location} subject rendering) treats as "the" match
+     * and is the one downstream code (schedules, {location} subject rendering) treats as "the" match
      * for this delivery. A product with zero locations never matches in these three modes -- there is
      * nothing to check.
      *
@@ -597,43 +597,5 @@ class MatchWeatherAlertRules
         }
 
         return strtoupper($wfo) === strtoupper(substr($cccc, 1));
-    }
-
-    /**
-     * Nationwide/Wfo/CountyZone matches, and a
-     * Location/Polygon/RiskArea match with zero locations or none
-     * that matched, pass $matchedLocation = null -- "quiet hours" implicitly
-     * means "my nighttime", which has no well-defined answer without a
-     * specific location. These always deliver regardless of any
-     * quiet_hours_start/end value on the row.
-     *
-     * A matched Location with no timezone of its own uses the owner's
-     * profile timezone; if neither resolves, the rule is not suppressed.
-     *
-     * Uses the location that actually matched THIS delivery, not an
-     * arbitrary or aggregated location across every location the rule's
-     * products have -- see the design spec for why that's the only well-defined
-     * choice once a rule can have more than one.
-     */
-    private function isWithinQuietHours(AlertRule $rule, ?Location $matchedLocation): bool
-    {
-        if ($rule->quiet_hours_start === null || $rule->quiet_hours_end === null) {
-            return false;
-        }
-
-        $timezone = $matchedLocation === null ? null : Timezones::forLocation($matchedLocation);
-        if ($timezone === null) {
-            return false;
-        }
-
-        $now = Carbon::now($timezone);
-        $start = $now->copy()->setTimeFromTimeString($rule->quiet_hours_start);
-        $end = $now->copy()->setTimeFromTimeString($rule->quiet_hours_end);
-
-        if ($start->lessThanOrEqualTo($end)) {
-            return $now->between($start, $end);
-        }
-
-        return $now->greaterThanOrEqualTo($start) || $now->lessThanOrEqualTo($end);
     }
 }

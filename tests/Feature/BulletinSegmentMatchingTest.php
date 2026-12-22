@@ -254,8 +254,7 @@ test('a quiet-hours delivery is logged as suppressed with every matched event na
     $location = bsmLocation('GMZ655', ['timezone' => 'America/New_York']);
     $rule = bsmRule($location, ['HU.A', 'SC.Y'], 'location', [
         'name' => null,
-        'quiet_hours_start' => now('America/New_York')->subHour()->format('H:i:s'),
-        'quiet_hours_end' => now('America/New_York')->addHour()->format('H:i:s'),
+        'alert_schedule_id' => quietAround('America/New_York'),
     ]);
     $bulletin = bsmBulletin('MWW_MOB');
 

@@ -35,8 +35,7 @@ beforeEach(function () {
     $location = Location::factory()->for($this->user)->create(['timezone' => 'America/New_York', 'forecast_zone_ugc' => 'NYZ072']);
     $this->rule = AlertRule::factory()->for($this->user)->create([
         'category' => 'weather_alerts', 'matching_mode' => 'location',
-        'quiet_hours_start' => now('America/New_York')->subHour()->format('H:i:s'),
-        'quiet_hours_end' => now('America/New_York')->addHour()->format('H:i:s'),
+        'alert_schedule_id' => quietAround('America/New_York'),
     ]);
     $this->rule->locations()->attach($location);
     $this->rule->products()->attach($this->product);
@@ -297,7 +296,7 @@ test('matching a quiet alert makes no network request', function () {
 
 test('outside quiet time the alert is delivered as before, with no held row or badge job', function () {
     Queue::fake();
-    $this->rule->update(['quiet_hours_start' => null, 'quiet_hours_end' => null]);
+    $this->rule->update(['alert_schedule_id' => null]);
     $phone = ($this->phone)('ios');
     ($this->attach)($phone);
 
@@ -311,7 +310,7 @@ test('outside quiet time the alert is delivered as before, with no held row or b
 test('a delivery outside quiet time writes an unmarked row', function () {
     $credentials = fcmUseCredentials();
     fcmFakeGoogle();
-    $this->rule->update(['quiet_hours_start' => null, 'quiet_hours_end' => null]);
+    $this->rule->update(['alert_schedule_id' => null]);
     $phone = ($this->phone)('ios');
     ($this->attach)($phone);
 

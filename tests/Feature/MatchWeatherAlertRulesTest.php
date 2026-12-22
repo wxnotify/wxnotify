@@ -242,8 +242,7 @@ test('a matched rule within its quiet hours window is suppressed and logged, not
     $location = Location::factory()->create(['timezone' => 'America/New_York']);
     $rule = AlertRule::factory()->create([
         'category' => 'weather_alerts', 'matching_mode' => 'location',
-        'quiet_hours_start' => now('America/New_York')->subHour()->format('H:i:s'),
-        'quiet_hours_end' => now('America/New_York')->addHour()->format('H:i:s'),
+        'alert_schedule_id' => quietAround('America/New_York'),
     ]);
     $rule->locations()->attach($location);
     $rule->products()->attach($product);
@@ -287,12 +286,12 @@ test('a rule that already has a DeliveryLog row for this exact product is never 
     expect(DeliveryLog::count())->toBe(1);
 });
 
-test('a nationwide rule with quiet hours set always delivers, since it has no location to resolve a timezone from', function () {
+test('a nationwide rule with a schedule delivers when neither a place nor the profile gives a timezone', function () {
     Queue::fake();
     $product = Product::where('code', 'TO.W')->sole();
     $rule = AlertRule::factory()->create([
         'category' => 'weather_alerts', 'matching_mode' => 'nationwide', 'location_id' => null,
-        'quiet_hours_start' => '00:00:00', 'quiet_hours_end' => '23:59:59',
+        'alert_schedule_id' => quietAround('UTC'),
     ]);
     $rule->products()->attach($product);
     $rule->notificationChannels()->attach(NotificationChannel::factory()->for($rule->user)->create());
@@ -747,8 +746,7 @@ test('quiet hours are evaluated against the location that actually matched, not 
     $awake = Location::factory()->create(['timezone' => 'Pacific/Kiritimati', 'forecast_zone_ugc' => 'NYZ072']);
     $rule = AlertRule::factory()->create([
         'category' => 'weather_alerts', 'matching_mode' => 'location',
-        'quiet_hours_start' => now('America/New_York')->subHour()->format('H:i:s'),
-        'quiet_hours_end' => now('America/New_York')->addHour()->format('H:i:s'),
+        'alert_schedule_id' => quietAround('America/New_York'),
     ]);
     $rule->locations()->attach([$asleep->id, $awake->id]);
     $rule->products()->attach($product);
@@ -778,8 +776,7 @@ test('a RiskArea-mode rule\'s quiet hours now suppress correctly -- previously s
     $rule = AlertRule::factory()->for($plusUser)->create([
         'category' => 'spc_wpc', 'matching_mode' => 'risk_area', 'risk_levels' => ['Slight'],
         'custom_subject_template' => 'Alert for {location}',
-        'quiet_hours_start' => now('America/New_York')->subHour()->format('H:i:s'),
-        'quiet_hours_end' => now('America/New_York')->addHour()->format('H:i:s'),
+        'alert_schedule_id' => quietAround('America/New_York'),
     ]);
     $rule->locations()->attach($location);
     $rule->products()->attach($outlook);
@@ -805,8 +802,7 @@ function quietHoursRuleForOwnedLocation(?string $profileTimezone, ?string $locat
     $location = Location::factory()->for($user)->create(['timezone' => $locationTimezone, 'forecast_zone_ugc' => 'NYZ072']);
     $rule = AlertRule::factory()->for($user)->create([
         'category' => 'weather_alerts', 'matching_mode' => 'location',
-        'quiet_hours_start' => now($quietAroundTimezone)->subHour()->format('H:i:s'),
-        'quiet_hours_end' => now($quietAroundTimezone)->addHour()->format('H:i:s'),
+        'alert_schedule_id' => quietAround($quietAroundTimezone),
     ]);
     $product = Product::where('code', 'TO.W')->sole();
     $rule->locations()->attach($location);
@@ -847,13 +843,13 @@ test('a location\'s own timezone beats the profile timezone for quiet hours', fu
     Queue::assertPushed(DeliverWeatherAlert::class);
 });
 
-test('a nationwide rule is never quiet-hours suppressed, even when the owner has a profile timezone', function () {
+test('a nationwide rule is held by its schedule in the owner\'s profile timezone', function () {
     Queue::fake();
     $user = User::factory()->create(['timezone' => 'America/New_York']);
     $product = Product::where('code', 'TO.W')->sole();
     $rule = AlertRule::factory()->for($user)->create([
         'category' => 'weather_alerts', 'matching_mode' => 'nationwide', 'location_id' => null,
-        'quiet_hours_start' => '00:00:00', 'quiet_hours_end' => '23:59:59',
+        'alert_schedule_id' => quietAround('America/New_York'),
     ]);
     $rule->products()->attach($product);
     $rule->notificationChannels()->attach(NotificationChannel::factory()->for($user)->create());
@@ -861,8 +857,8 @@ test('a nationwide rule is never quiet-hours suppressed, even when the owner has
 
     (new MatchWeatherAlertRules)($ingested);
 
-    Queue::assertPushed(DeliverWeatherAlert::class);
-    expect(DeliveryLog::where('status', 'suppressed')->count())->toBe(0);
+    Queue::assertNotPushed(DeliverWeatherAlert::class);
+    expect(DeliveryLog::where('status', 'suppressed')->count())->toBe(1);
 });
 
 function riskRule(array $productCodes, array $riskLevels): AlertRule

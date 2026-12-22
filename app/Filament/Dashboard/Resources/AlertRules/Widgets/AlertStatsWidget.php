@@ -57,8 +57,8 @@ class AlertStatsWidget extends StatsOverviewWidget
                 ->chart($stats['daily'])
                 ->color('primary'),
             $this->failedStat($stats['failures']),
-            Stat::make('Held for quiet hours, last 7 days', $stats['held'])
-                ->description('Not sent because of quiet hours')
+            Stat::make('Held by schedules, last 7 days', $stats['held'])
+                ->description('Not sent because of a schedule')
                 ->color('gray'),
         ];
     }

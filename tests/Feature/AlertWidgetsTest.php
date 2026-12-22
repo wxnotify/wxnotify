@@ -54,7 +54,7 @@ test('the stats strip shows active alerts, deliveries, failures and quiet-hours 
         'Active alerts' => '2 of 3',
         'Deliveries, last 7 days' => '3',
         'Failed deliveries, last 7 days' => '1',
-        'Held for quiet hours, last 7 days' => '1',
+        'Held by schedules, last 7 days' => '1',
     ]);
 });
 
@@ -290,7 +290,7 @@ test('Active now words alerted, held and failed events and shows the day of an a
 
     // The success was yesterday 6:00 AM in Denver, so its time carries the weekday.
     expect($html)->toContain('Alerted via Storm warnings')->and($html)->toContain('Fri 6:00 AM')
-        ->and($html)->toContain('Not sent (quiet hours)')->and($html)->not->toContain('Held during quiet hours')
+        ->and($html)->toContain('Not sent (schedule)')->and($html)->not->toContain('Held during quiet hours')
         ->and($html)->toContain('Delivery failed');
 });
 

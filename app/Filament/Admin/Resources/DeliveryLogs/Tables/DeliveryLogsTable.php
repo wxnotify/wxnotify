@@ -40,7 +40,7 @@ class DeliveryLogsTable
                     ->options([
                         'success' => 'Success',
                         'failure' => 'Failure',
-                        'suppressed' => 'Suppressed (quiet hours)',
+                        'suppressed' => 'Suppressed (schedule)',
                         'skipped' => 'Skipped',
                     ]),
                 SelectFilter::make('channel_type')

@@ -16,6 +16,7 @@ use App\Filament\Dashboard\Resources\AlertRules\Widgets\OutlookReportPreview;
 use App\Filament\Dashboard\Resources\AlertTemplates\Schemas\AlertTemplateForm;
 use App\Filament\Dashboard\Resources\Locations\Schemas\LocationForm;
 use App\Models\AlertRule;
+use App\Models\AlertSchedule;
 use App\Models\NotificationChannel;
 use App\Models\Product;
 use App\Settings\TierThresholdSettings;
@@ -66,7 +67,7 @@ class AlertRuleForm
             self::categoryStep(),
             self::detailsStep(),
             self::channelsStep(),
-            self::quietHoursStep(),
+            self::finishingStep(),
         ];
     }
 
@@ -281,7 +282,7 @@ class AlertRuleForm
             });
     }
 
-    protected static function quietHoursStep(): Step
+    protected static function finishingStep(): Step
     {
         return Step::make('Finishing touches')
             ->schema([
@@ -289,13 +290,12 @@ class AlertRuleForm
                     ->label('Name this alert (optional)')
                     ->maxLength(255)
                     ->helperText('Leave blank and we\'ll generate one from your settings.'),
-                TimePicker::make('quiet_hours_start')
-                    ->label('Quiet hours start')
-                    ->seconds(false),
-                TimePicker::make('quiet_hours_end')
-                    ->label('Quiet hours end')
-                    ->seconds(false)
-                    ->helperText('Optional — skip notifications for this alert during a window each day.'),
+                Select::make('alert_schedule_id')
+                    ->label('Schedule')
+                    ->placeholder('Always')
+                    ->options(fn (): array => auth()->user()->alertSchedules()->orderBy('name')->pluck('name', 'id')->all())
+                    ->visible(fn (Get $get): bool => in_array(AlertCategory::tryFrom((string) ($get('category') instanceof AlertCategory ? $get('category')->value : $get('category'))), AlertSchedule::ELIGIBLE_CATEGORIES, true))
+                    ->helperText('When this alert may notify you.'),
                 Select::make('message_body_style')
                     ->label('Message length')
                     ->options(collect(MessageBodyStyle::cases())->mapWithKeys(fn (MessageBodyStyle $s) => [$s->value => $s->label()]))

@@ -132,7 +132,7 @@ test('quiet hours and skipped rows can be explained too, and a success badge can
     $modal = recentAlertsModal($component);
 
     expect($modal['heading'])->toBe('Why this alert was held back')
-        ->and($modal['html'])->toContain('Held back during your quiet hours.');
+        ->and($modal['html'])->toContain('Held back by the alert&#039;s schedule.');
 });
 
 test('a held alert says it is in the app\'s Inbox only when its row is marked for the app', function (bool $inApp, string $shown) {

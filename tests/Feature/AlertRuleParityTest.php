@@ -6,6 +6,7 @@ use App\Enums\UnitSystem;
 use App\Filament\Dashboard\Resources\AlertRules\Pages\CreateAlertRule;
 use App\Filament\Dashboard\Resources\AlertRules\Pages\EditAlertRule;
 use App\Models\AlertRule;
+use App\Models\AlertSchedule;
 use App\Models\AlertTemplate;
 use App\Models\Location;
 use App\Models\NotificationChannel;
@@ -43,7 +44,7 @@ beforeEach(function () {
 /**
  * @return array{0: array<string, mixed>, 1: array<string, mixed>} the dashboard form state and the API body
  */
-function parityPayloads($test, string $scenario, int $location, int $channel): array
+function parityPayloads($test, string $scenario, int $location, int $channel, ?int $schedule = null): array
 {
     $tornado = $test->tornado;
     $risk = $test->risk;
@@ -51,7 +52,7 @@ function parityPayloads($test, string $scenario, int $location, int $channel): a
     $common = ['channel_ids' => [$channel]];
 
     return match ($scenario) {
-        'threshold' => [$p = ['category' => 'threshold', 'variable' => 'wind_speed', 'direction' => 'above', 'threshold_value' => 40, 'timeframe' => 'day', 'location_id' => $location, 'delivery_time' => '06:30', 'name' => 'Windy', 'quiet_hours_start' => '22:00', 'quiet_hours_end' => '06:00', ...$common], $p],
+        'threshold' => [$p = ['category' => 'threshold', 'variable' => 'wind_speed', 'direction' => 'above', 'threshold_value' => 40, 'timeframe' => 'day', 'location_id' => $location, 'delivery_time' => '06:30', 'name' => 'Windy', 'alert_schedule_id' => $schedule, ...$common], $p],
         'daily summary' => [$p = ['category' => 'daily_summary', 'location_id' => $location, 'delivery_time' => '07:00', ...$common], $p],
         'lightning' => [
             ['category' => 'lightning', 'location_id' => $location, 'radius_miles' => 24, ...$common],
@@ -94,9 +95,10 @@ function storedShape(AlertRule $rule): array
     $rule->refresh();
 
     return [
-        ...Arr::except($rule->getAttributes(), ['id', 'user_id', 'location_id', 'alert_template_id', 'created_at', 'updated_at']),
+        ...Arr::except($rule->getAttributes(), ['id', 'user_id', 'location_id', 'alert_template_id', 'alert_schedule_id', 'created_at', 'updated_at']),
         'has_location' => $rule->location_id !== null,
         'has_template' => $rule->alert_template_id !== null,
+        'has_schedule' => $rule->alert_schedule_id !== null,
         'products' => $rule->products->pluck('code')->sort()->values()->all(),
         'product_settings' => $rule->products->sortBy('code')->map(function (Product $product) use ($rule): array {
             $settings = $rule->settingsFor($product->id);
@@ -114,14 +116,14 @@ test('the dashboard and the API store the same rule', function (string $scenario
     $subscriber = function () use ($system): array {
         $user = User::factory()->create(['unit_system' => $system]);
 
-        return [$user, Location::factory()->for($user)->create()->id, NotificationChannel::factory()->for($user)->create()->id];
+        return [$user, Location::factory()->for($user)->create()->id, NotificationChannel::factory()->for($user)->create()->id, AlertSchedule::factory()->for($user)->create()->id];
     };
 
-    [$formUser, $formLocation, $formChannel] = $subscriber();
-    [$apiUser, $apiLocation, $apiChannel] = $subscriber();
+    [$formUser, $formLocation, $formChannel, $formSchedule] = $subscriber();
+    [$apiUser, $apiLocation, $apiChannel, $apiSchedule] = $subscriber();
 
-    [$formState] = parityPayloads($this, $scenario, $formLocation, $formChannel);
-    [, $apiBody] = parityPayloads($this, $scenario, $apiLocation, $apiChannel);
+    [$formState] = parityPayloads($this, $scenario, $formLocation, $formChannel, $formSchedule);
+    [, $apiBody] = parityPayloads($this, $scenario, $apiLocation, $apiChannel, $apiSchedule);
 
     $this->actingAs($formUser);
     livewire(CreateAlertRule::class)->fillForm($formState)->call('create')->assertHasNoFormErrors();

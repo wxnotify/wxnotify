@@ -57,8 +57,8 @@ class SaveAlertRuleRequest extends FormRequest
             'name' => ['nullable', 'string', 'max:255'],
             'channel_ids' => ['required', 'array', 'min:1'],
             'channel_ids.*' => ['integer', Rule::exists('notification_channels', 'id')->where('user_id', $user->id)],
-            'quiet_hours_start' => ['nullable', 'date_format:H:i'],
-            'quiet_hours_end' => ['nullable', 'date_format:H:i'],
+            // Absent keeps the stored schedule, so ruleData() gives it no default.
+            'alert_schedule_id' => ['nullable', 'integer', Rule::exists('alert_schedules', 'id')->where('user_id', $user->id)],
             'push_sounds' => ['nullable', 'array', function (string $attribute, mixed $value, Closure $fail): void {
                 if (is_array($value) && array_diff(array_keys($value), array_column(PushSoundKind::cases(), 'value')) !== []) {
                     $fail('The :attribute has an unknown alert kind.');
@@ -99,7 +99,7 @@ class SaveAlertRuleRequest extends FormRequest
     public function ruleData(): array
     {
         $data = [
-            'name' => null, 'quiet_hours_start' => null, 'quiet_hours_end' => null,
+            'name' => null,
             'custom_subject_template' => null, 'alert_template_id' => null,
             ...$this->validated(),
         ];

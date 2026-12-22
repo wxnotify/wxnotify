@@ -233,12 +233,10 @@ test('a paid subscriber\'s message customisation is stored, defaulting the lengt
         ->and($threshold->alert_template_id)->toBeNull();
 });
 
-test('a blank name and blank quiet hours are stored as null', function () {
-    $rule = ($this->save)(($this->thresholdData)(['name' => '', 'quiet_hours_start' => '', 'quiet_hours_end' => '']));
+test('a blank name is stored as null', function () {
+    $rule = ($this->save)(($this->thresholdData)(['name' => '']));
 
-    expect($rule->name)->toBeNull()
-        ->and($rule->quiet_hours_start)->toBeNull()
-        ->and($rule->quiet_hours_end)->toBeNull();
+    expect($rule->name)->toBeNull();
 });
 
 test('product_settings writes each product\'s own mode, office, zones and locations', function () {

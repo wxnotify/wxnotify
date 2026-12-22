@@ -9,6 +9,7 @@ use App\Enums\PushSoundKind;
 use App\Enums\Tier;
 use App\Exceptions\AlertRuleLimitReached;
 use App\Models\AlertRule;
+use App\Models\AlertSchedule;
 use App\Models\Product;
 use App\Models\User;
 use App\Support\AlertRuleFormUnits;
@@ -110,10 +111,10 @@ class SaveAlertRule
         $owned = self::CATEGORY_COLUMNS[$category->value];
         $keepsProducts = $stored !== null && self::usesProducts($stored->category) && $this->keepsProducts($category, $data);
 
-        $attributes = Arr::only($data, ['name', 'quiet_hours_start', 'quiet_hours_end', ...self::ALL_CATEGORY_COLUMNS]);
+        $attributes = Arr::only($data, ['name', ...self::ALL_CATEGORY_COLUMNS]);
         $attributes['category'] = $category->value;
 
-        foreach (['name', 'quiet_hours_start', 'quiet_hours_end'] as $optional) {
+        foreach (['name'] as $optional) {
             if (array_key_exists($optional, $attributes) && ! filled($attributes[$optional])) {
                 $attributes[$optional] = null;
             }
@@ -134,6 +135,13 @@ class SaveAlertRule
             }
         }
 
+        // An absent key keeps the stored schedule (older app builds never send it); the timed reports have none.
+        if (! in_array($category, AlertSchedule::ELIGIBLE_CATEGORIES, true)) {
+            $attributes['alert_schedule_id'] = null;
+        } elseif (array_key_exists('alert_schedule_id', $data)) {
+            $attributes['alert_schedule_id'] = $this->ownScheduleId($user, $data['alert_schedule_id']);
+        }
+
         if (array_key_exists('push_sounds', $data)) {
             $attributes['push_sounds'] = $this->pushSounds($data['push_sounds']);
         }
@@ -145,6 +153,19 @@ class SaveAlertRule
         }
 
         return AlertRuleFormUnits::toStorage($attributes, Units::for($user), $stored);
+    }
+
+    private function ownScheduleId(User $user, mixed $id): ?int
+    {
+        if (blank($id)) {
+            return null;
+        }
+
+        if (! $user->alertSchedules()->whereKey((int) $id)->exists()) {
+            throw ValidationException::withMessages(['alert_schedule_id' => 'Choose one of your schedules.']);
+        }
+
+        return (int) $id;
     }
 
     /**

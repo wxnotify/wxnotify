@@ -36,8 +36,8 @@ test('a delivery that went out has nothing to explain', function () {
 test('quiet hours are explained by status, whatever the stored text', function () {
     $quiet = DeliveryFailureExplanation::for('suppressed', null);
 
-    expect($quiet['reason'])->toBe('Held back during your quiet hours.')
-        ->and($quiet['fix'])->toContain('quiet hours');
+    expect($quiet['reason'])->toBe('Held back by the alert\'s schedule.')
+        ->and($quiet['fix'])->toContain('schedule');
 });
 
 test('a held alert that is in the app says where to find it, and any other held alert keeps the old advice', function () {
@@ -45,12 +45,12 @@ test('a held alert that is in the app says where to find it, and any other held 
     $held = DeliveryFailureExplanation::for('suppressed', null);
 
     expect($inApp)->toBe([
-        'reason' => 'Held back during your quiet hours.',
-        'fix' => "No notification was sent. The alert is in the WxNotify app's Inbox. Change the quiet hours on the alert if you want to be notified then.",
+        'reason' => 'Held back by the alert\'s schedule.',
+        'fix' => "No notification was sent. The alert is in the WxNotify app's Inbox. Change the schedule on the alert if you want to be notified then.",
         'ours' => false,
         'channels' => false,
-    ])->and($held['reason'])->toBe('Held back during your quiet hours.')
-        ->and($held['fix'])->toBe('It is not sent later. Change the quiet hours on the alert if you want alerts to go out then.');
+    ])->and($held['reason'])->toBe('Held back by the alert\'s schedule.')
+        ->and($held['fix'])->toBe('It is not sent later. Change the schedule on the alert if you want alerts to go out then.');
 });
 
 test('a skipped delivery says why from its stored reason, and only a deactivated rule is told to turn it back on', function () {

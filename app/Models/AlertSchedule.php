@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\DB;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
 
@@ -53,6 +54,40 @@ class AlertSchedule extends Model
     public function alertRules(): HasMany
     {
         return $this->hasMany(AlertRule::class);
+    }
+
+    /**
+     * Turns each rule's old daily quiet window into a quiet schedule, one per owner and window. Tornado warnings
+     * stay held, as they were. A window with a missing side or equal ends never held anything, so it gets none.
+     * Writes through the query builder: a migration must not trip maintenance mode or write activity rows.
+     */
+    public static function fromQuietWindows(): void
+    {
+        $windows = DB::table('alert_rules')
+            ->whereNotNull('quiet_hours_start')
+            ->whereNotNull('quiet_hours_end')
+            ->get(['id', 'user_id', 'quiet_hours_start', 'quiet_hours_end'])
+            ->groupBy(fn (object $rule): string => $rule->user_id.'|'.substr($rule->quiet_hours_start, 0, 5).'|'.substr($rule->quiet_hours_end, 0, 5));
+
+        foreach ($windows as $key => $rules) {
+            [$userId, $start, $end] = explode('|', $key);
+
+            if ($start === $end) {
+                continue;
+            }
+
+            $id = DB::table('alert_schedules')->insertGetId([
+                'user_id' => $userId,
+                'name' => "Quiet {$start}-{$end}",
+                'type' => ScheduleType::Quiet->value,
+                'days' => json_encode(array_fill_keys(range(1, 7), ['mode' => 'hours', 'start' => $start, 'end' => $end])),
+                'send_tornado_warnings' => false,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            DB::table('alert_rules')->whereIn('id', $rules->pluck('id')->all())->update(['alert_schedule_id' => $id]);
+        }
     }
 
     /**

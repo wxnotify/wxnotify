@@ -45,8 +45,6 @@ use Spatie\Activitylog\Support\LogOptions;
     'last_scheduled_run_on',
     'radius_miles',
     'lightning_last_alerted_at',
-    'quiet_hours_start',
-    'quiet_hours_end',
     'is_active',
     'custom_subject_template',
     'message_body_style',

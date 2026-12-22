@@ -63,7 +63,7 @@ class LocationForm
                 ->getTimezoneFromBrowser()
                 ->required()
                 ->visible($isStationary)
-                ->helperText('Starts as your profile timezone when you\'ve set one, otherwise your browser\'s detected timezone — change it if this location is somewhere else (e.g. a relative\'s house). Used for this location\'s quiet hours.'),
+                ->helperText('Starts as your profile timezone when you\'ve set one, otherwise your browser\'s detected timezone — change it if this location is somewhere else (e.g. a relative\'s house). Used for alert schedules at this location.'),
         ];
     }
 
@@ -179,9 +179,9 @@ class LocationForm
                 ->label('Last known address')
                 ->content(fn (?Location $record): string => filled($record?->address) ? (string) $record->address : 'Not looked up yet — it appears after the next position update.')
                 ->visible(fn (Get $get, ?Location $record): bool => $visible($get) && $record !== null),
-            Placeholder::make('mobile_quiet_hours_note')
+            Placeholder::make('mobile_schedule_note')
                 ->label('')
-                ->content('Mobile locations don\'t have a fixed timezone, so quiet hours on alert rules tied to this location use the timezone on your Profile page. Until you set one there, they won\'t take effect.')
+                ->content('Mobile locations don\'t have a fixed timezone, so schedules on alerts for this location use the timezone on your Profile page. Until you set one there, they won\'t take effect.')
                 ->visible($visible),
         ];
     }

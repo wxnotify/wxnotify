@@ -24,7 +24,7 @@
                                         <span class="text-success-700 dark:text-success-400">Alerted via {{ implode(', ', $event['alerted_via']) }}@if ($event['alerted_at_label']) · {{ $event['alerted_at_label'] }}@endif</span>
                                         @break
                                     @case('held')
-                                        <span class="text-warning-700 dark:text-warning-400">Not sent (quiet hours)</span>
+                                        <span class="text-warning-700 dark:text-warning-400">Not sent (schedule)</span>
                                         @break
                                     @case('failed')
                                         <span class="text-danger-700 dark:text-danger-400">Delivery failed</span>
