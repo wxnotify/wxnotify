@@ -78,3 +78,10 @@ test('turning Live on does not create a Places link', function () {
 
     expect(app(ManagePlaceFileLinks::class)->isActive($this->user->fresh(), PlaceFileKind::Places))->toBeFalse();
 });
+
+test('the page links to the three radar programs\' websites', function () {
+    livewire(PlaceFiles::class)
+        ->assertSeeHtml('href="https://www.grlevelx.com/gr2analyst/"')
+        ->assertSeeHtml('href="https://www.grlevelx.com/grlevel3/"')
+        ->assertSeeHtml('href="https://supercell-wx.readthedocs.io/"');
+});
