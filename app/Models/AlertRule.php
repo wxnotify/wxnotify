@@ -52,11 +52,17 @@ use Spatie\Activitylog\Support\LogOptions;
     'message_body_style',
     'alert_template_id',
     'push_sounds',
+    'alert_schedule_id',
 ])]
 class AlertRule extends Model
 {
     /** @use HasFactory<AlertRuleFactory> */
     use BlockedDuringMaintenance, HasFactory, LogsActivity;
+
+    public function schedule(): BelongsTo
+    {
+        return $this->belongsTo(AlertSchedule::class, 'alert_schedule_id');
+    }
 
     /**
      * DispatchScheduledAlerts delivers each scheduled rule at most once per

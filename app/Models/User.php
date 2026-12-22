@@ -298,6 +298,11 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
         return $limit === null || $this->locations()->where('traccar_server_id', $traccarServerId)->count() < $limit;
     }
 
+    public function alertSchedules(): HasMany
+    {
+        return $this->hasMany(AlertSchedule::class);
+    }
+
     public function alertRules(): HasMany
     {
         return $this->hasMany(AlertRule::class);
