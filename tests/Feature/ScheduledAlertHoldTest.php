@@ -48,8 +48,7 @@ test('a held lightning alert writes one suppressed row per channel and sends not
         ->and($rows->pluck('status')->unique()->all())->toBe(['suppressed'])
         ->and($rows->pluck('batch_key')->unique())->toHaveCount(1)
         ->and($rows->firstWhere('notification_channel_id', $phone->id)->in_app)->toBeTrue()
-        ->and($rows->firstWhere('notification_channel_id', $email->id)->in_app)->toBeFalse()
-        ->and($rule->refresh()->lightning_last_alerted_at)->not->toBeNull();
+        ->and($rows->firstWhere('notification_channel_id', $email->id)->in_app)->toBeFalse();
     Queue::assertNotPushed(DeliverScheduledAlert::class);
     Queue::assertPushed(SendQuietAlertBadge::class, 1);
 
@@ -87,4 +86,21 @@ test('a daily summary sends even with a schedule on the row', function () {
 
     Queue::assertPushed(DeliverScheduledAlert::class, 1);
     expect(DeliveryLog::count())->toBe(0);
+});
+
+test('a held strike does not delay the first alert after the hold ends', function () {
+    $rule = heldRule(['category' => 'lightning', 'radius_miles' => 10], NotificationChannel::factory()->for($this->user)->email()->create());
+    // 06:59 in Chicago, a minute before the quiet night ends.
+    $this->travelTo(Carbon::parse('2027-01-05 12:59:00', 'UTC'));
+    heldStrike();
+    heldStrike();
+
+    expect(DeliveryLog::where('alert_rule_id', $rule->id)->count())->toBe(1);
+    Queue::assertNotPushed(DeliverScheduledAlert::class);
+
+    $this->travel(2)->minutes();
+    heldStrike();
+    heldStrike();
+
+    Queue::assertPushed(DeliverScheduledAlert::class, 1);
 });

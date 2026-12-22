@@ -115,3 +115,13 @@ test('a tornado warning gets through a schedule that says so, and only then', fu
     Queue::assertPushed(DeliverWeatherAlert::class, $delivered);
     expect(DeliveryLog::where('status', 'suppressed')->count())->toBe(1 - $delivered);
 })->with([[true, 1], [false, 0]]);
+
+test('a timed report\'s window is not converted, since it never held anything', function () {
+    withQuietColumns();
+    $rule = quietRule(User::factory()->create(), '22:00', '07:00');
+    DB::table('alert_rules')->where('id', $rule->id)->update(['category' => 'daily_summary']);
+
+    AlertSchedule::fromQuietWindows();
+
+    expect(AlertSchedule::count())->toBe(0)->and($rule->refresh()->alert_schedule_id)->toBeNull();
+});

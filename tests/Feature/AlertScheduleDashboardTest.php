@@ -111,3 +111,20 @@ test('maintenance mode blocks a save', function () {
     expect(fn () => app(SaveAlertSchedule::class)($this->user, scheduleInput()))->toThrow(MaintenanceModeException::class)
         ->and(AlertSchedule::count())->toBe(0);
 });
+
+test('the page shows why a schedule was refused, on create and on edit', function (array $input, string $field) {
+    livewire(ListAlertSchedules::class)->callAction('create', $input)->assertHasActionErrors([$field]);
+
+    $schedule = AlertSchedule::factory()->for($this->user)->create();
+
+    livewire(ListAlertSchedules::class)->callAction(TestAction::make('edit')->table($schedule), $input)->assertHasActionErrors([$field]);
+
+    expect(AlertSchedule::count())->toBe(1)->and($schedule->refresh()->name)->toBe('Nights');
+})->with([
+    'equal ends' => fn () => [scheduleInput(['mode' => 'hours', 'start' => '08:00', 'end' => '08:00']), 'days.1.end'],
+    'active with every day off' => fn () => [scheduleInput(['mode' => 'off']), 'type'],
+]);
+
+test('a quiet schedule with every day off is allowed, since it holds nothing', function () {
+    expect(app(SaveAlertSchedule::class)($this->user, scheduleInput(['mode' => 'off'], ['type' => 'quiet']))->exists)->toBeTrue();
+});

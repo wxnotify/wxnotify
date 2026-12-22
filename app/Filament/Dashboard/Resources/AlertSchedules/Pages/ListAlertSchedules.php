@@ -4,6 +4,7 @@ namespace App\Filament\Dashboard\Resources\AlertSchedules\Pages;
 
 use App\Actions\Schedules\SaveAlertSchedule;
 use App\Filament\Dashboard\Resources\AlertSchedules\AlertScheduleResource;
+use App\Filament\Dashboard\Resources\AlertSchedules\Schemas\AlertScheduleForm;
 use App\Filament\Dashboard\Resources\Concerns\DescribesListPage;
 use App\Models\AlertSchedule;
 use Filament\Actions\CreateAction;
@@ -19,7 +20,7 @@ class ListAlertSchedules extends ListRecords
     {
         return [
             CreateAction::make()
-                ->using(fn (array $data): AlertSchedule => app(SaveAlertSchedule::class)(auth()->user(), $data))
+                ->using(fn (array $data): AlertSchedule => AlertScheduleForm::saveForForm(fn (): AlertSchedule => app(SaveAlertSchedule::class)(auth()->user(), $data)))
                 ->createAnother(false)
                 ->disabled(fn (): bool => auth()->user()->alertSchedules()->count() >= AlertSchedule::MAX_PER_USER)
                 ->tooltip(fn (): ?string => auth()->user()->alertSchedules()->count() >= AlertSchedule::MAX_PER_USER

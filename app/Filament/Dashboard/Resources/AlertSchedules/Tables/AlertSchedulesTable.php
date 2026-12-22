@@ -6,6 +6,7 @@ use App\Actions\Schedules\DeleteAlertSchedule;
 use App\Actions\Schedules\SaveAlertSchedule;
 use App\Enums\ScheduleType;
 use App\Exceptions\ScheduleInUse;
+use App\Filament\Dashboard\Resources\AlertSchedules\Schemas\AlertScheduleForm;
 use App\Models\AlertSchedule;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
@@ -30,7 +31,7 @@ class AlertSchedulesTable
             ->emptyStateDescription('Alerts without a schedule can notify you at any time.')
             ->recordActions([
                 EditAction::make()
-                    ->using(fn (AlertSchedule $record, array $data): AlertSchedule => app(SaveAlertSchedule::class)(auth()->user(), $data, $record)),
+                    ->using(fn (AlertSchedule $record, array $data): AlertSchedule => AlertScheduleForm::saveForForm(fn (): AlertSchedule => app(SaveAlertSchedule::class)(auth()->user(), $data, $record))),
                 DeleteAction::make()
                     ->using(function (DeleteAction $action, AlertSchedule $record): bool {
                         try {

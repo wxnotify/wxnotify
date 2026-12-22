@@ -11,10 +11,31 @@ use Filament\Forms\Components\TimePicker;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
+use Illuminate\Validation\ValidationException;
 
 class AlertScheduleForm
 {
     private const WEEKDAYS = [1 => 'Monday', 2 => 'Tuesday', 3 => 'Wednesday', 4 => 'Thursday', 5 => 'Friday', 6 => 'Saturday', 7 => 'Sunday'];
+
+    /**
+     * Runs a SaveAlertSchedule call for the dashboard's modal, re-keying its validation errors to the mounted
+     * action's fields so they show (the API keeps the bare keys).
+     *
+     * @template T
+     *
+     * @param  callable(): T  $save
+     * @return T
+     */
+    public static function saveForForm(callable $save): mixed
+    {
+        try {
+            return $save();
+        } catch (ValidationException $e) {
+            throw ValidationException::withMessages(
+                collect($e->errors())->mapWithKeys(fn (array $messages, string $key): array => ["mountedActions.0.data.{$key}" => $messages])->all(),
+            );
+        }
+    }
 
     public static function configure(Schema $schema): Schema
     {

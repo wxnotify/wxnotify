@@ -7,6 +7,7 @@ use App\Actions\Schedules\RecordHeldAlert;
 use App\Enums\AlertCategory;
 use App\Jobs\DeliverScheduledAlert;
 use App\Models\AlertRule;
+use App\Models\DeliveryLog;
 use Illuminate\Support\Str;
 
 /**
@@ -27,7 +28,8 @@ use Illuminate\Support\Str;
  * A single active storm can produce flashes continuously for hours; without
  * a cooldown this would re-fire the same rule every poll cycle for as long
  * as it kept producing flashes. lightning_last_alerted_at suppresses
- * re-firing within COOLDOWN_MINUTES of a rule's last alert.
+ * re-firing within COOLDOWN_MINUTES of a rule's last sent alert; a held one
+ * is not sent, so it only limits further held rows.
  */
 class MatchLightningFlashes
 {
@@ -79,12 +81,19 @@ class MatchLightningFlashes
 
     private function alert(AlertRule $rule): void
     {
-        $rule->forceFill(['lightning_last_alerted_at' => now()])->save();
+        $held = app(IsHeldBySchedule::class)($rule, $rule->location);
+
+        // A held strike keeps its own cooldown (its rows), so the first one after the hold ends goes out at once.
+        if ($held && DeliveryLog::where('alert_rule_id', $rule->id)->where('status', 'suppressed')->where('dispatched_at', '>', now()->subMinutes(self::COOLDOWN_MINUTES))->exists()) {
+            return;
+        }
+
+        if (! $held) {
+            $rule->forceFill(['lightning_last_alerted_at' => now()])->save();
+        }
 
         $message = "Lightning detected in your area near {$rule->location->label}.";
         $batchKey = (string) Str::uuid();
-
-        $held = app(IsHeldBySchedule::class)($rule, $rule->location);
 
         foreach ($rule->notificationChannels as $channel) {
             if (! $held) {

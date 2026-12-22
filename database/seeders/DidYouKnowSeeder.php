@@ -21,7 +21,7 @@ class DidYouKnowSeeder extends Seeder
         return [
             'A Tornado Watch means conditions are favorable for tornadoes; a Tornado Warning means one has been spotted or indicated by radar — take shelter immediately.',
             'You can add up to five saved locations on a Plus plan, or unlimited on Pro — perfect for keeping an eye on family in another state.',
-            'Setting up Quiet Hours on an alert rule doesn\'t block life-safety alerts for Nationwide, WFO, or Forecast Discussion rules — those always deliver, day or night.',
+            'A schedule can hold an alert outside the hours you choose, such as for your office. New schedules still send Tornado Warnings, and you can turn that off.',
             'The National Weather Service issues a Flash Flood Warning when flooding is imminent or already happening, versus a Flash Flood Watch when conditions are just favorable for it.',
             'WxNotify can match alerts to your exact county or forecast zone, or to a custom polygon — useful if you live near a county line and only want warnings that actually reach you.',
             'A Severe Thunderstorm Warning is issued for winds of 58 mph or greater, or hail one inch in diameter or larger — roughly the size of a quarter.',

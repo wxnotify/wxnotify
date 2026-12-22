@@ -64,6 +64,8 @@ class AlertSchedule extends Model
     public static function fromQuietWindows(): void
     {
         $windows = DB::table('alert_rules')
+            // The timed reports ignored quiet hours, and have no schedule to pick.
+            ->whereIn('category', array_column(self::ELIGIBLE_CATEGORIES, 'value'))
             ->whereNotNull('quiet_hours_start')
             ->whereNotNull('quiet_hours_end')
             ->get(['id', 'user_id', 'quiet_hours_start', 'quiet_hours_end'])

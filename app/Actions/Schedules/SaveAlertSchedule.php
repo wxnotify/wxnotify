@@ -84,6 +84,11 @@ class SaveAlertSchedule
 
         Validator::make($data, $rules, ['different' => 'The :attribute must differ from the start time.'], $names)->validate();
 
+        // It would silence every alert that uses it.
+        if ($data['type'] === ScheduleType::Active->value && collect($data['days'])->every(fn (array $day): bool => $day['mode'] === 'off')) {
+            throw ValidationException::withMessages(['type' => 'Choose hours on at least one day, or alerts using this schedule would never notify you.']);
+        }
+
         $days = [];
 
         foreach (array_keys(self::WEEKDAYS) as $day) {
