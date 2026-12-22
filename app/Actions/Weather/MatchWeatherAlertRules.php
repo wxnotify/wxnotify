@@ -2,13 +2,12 @@
 
 namespace App\Actions\Weather;
 
-use App\Actions\Alerts\CanShowHeldAlertInApp;
 use App\Actions\Schedules\IsHeldBySchedule;
 use App\Actions\Schedules\IsTornadoWarning;
+use App\Actions\Schedules\RecordHeldAlert;
 use App\Enums\AlertCategory;
 use App\Enums\MatchingMode;
 use App\Jobs\DeliverWeatherAlert;
-use App\Jobs\SendQuietAlertBadge;
 use App\Models\ActiveWwa;
 use App\Models\AlertRule;
 use App\Models\DeliveryLog;
@@ -202,29 +201,13 @@ class MatchWeatherAlertRules
                 }
 
                 if ($suppressed) {
-                    $inApp = app(CanShowHeldAlertInApp::class)($channel);
-
-                    $log = DeliveryLog::create([
-                        'alert_rule_id' => $rule->id,
-                        'notification_channel_id' => $channel->id,
-                        'user_id' => $rule->user_id,
-                        'channel_type' => $channel->channel_type,
-                        'status' => 'suppressed',
-                        'category' => $rule->category->value,
+                    $log = app(RecordHeldAlert::class)($rule, $channel, [
                         'subject' => app(RenderAlertSubject::class)($rule, $eventNames, $matchedLocation, $product, $segments),
                         'ingested_product_id' => $product->id,
-                        'dispatched_at' => now(),
-                        // Named only when true: on a database not yet migrated, no other held row may fail.
-                        ...($inApp ? ['in_app' => true] : []),
                     ]);
 
                     if ($segments->isNotEmpty()) {
                         $log->segments()->attach($segments->modelKeys());
-                    }
-
-                    // After the row, so the badge counts it. Android gets no push for a held alert.
-                    if ($inApp && ($channel->config['platform'] ?? null) === 'ios') {
-                        $this->queueQuietBadge($channel);
                     }
 
                     return;
@@ -240,18 +223,6 @@ class MatchWeatherAlertRules
                 ]);
             }
         });
-    }
-
-    /**
-     * A failure to queue the badge is only logged: the alert is already held and in the app.
-     */
-    private function queueQuietBadge(NotificationChannel $channel): void
-    {
-        try {
-            SendQuietAlertBadge::dispatch($channel->id);
-        } catch (Throwable $e) {
-            logger()->warning('Failed to queue the quiet alert badge: '.$e::class, ['channel_id' => $channel->id]);
-        }
     }
 
     /**

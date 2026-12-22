@@ -2,10 +2,13 @@
 
 namespace App\Console\Commands;
 
+use App\Actions\Schedules\IsHeldBySchedule;
+use App\Actions\Schedules\RecordHeldAlert;
 use App\Actions\Weather\BuildDailySummaryMessage;
 use App\Actions\Weather\BuildDailySummaryReport;
 use App\Actions\Weather\EvaluateThresholdAlert;
 use App\Actions\Weather\GetGridpointForecastData;
+use App\Actions\Weather\RenderAlertSubject;
 use App\Enums\AlertCategory;
 use App\Enums\MessageBodyStyle;
 use App\Enums\UnitSystem;
@@ -98,9 +101,16 @@ class DispatchScheduledAlerts extends Command
             $report = $this->reportFor($rule, $buildReport, $system);
             $batchKey = (string) Str::uuid();
 
+            // The daily summary has its own send time and obeys no schedule.
+            $held = $rule->category === AlertCategory::Threshold && app(IsHeldBySchedule::class)($rule, $rule->location);
+
             foreach ($rule->notificationChannels as $channel) {
-                DeliverScheduledAlert::dispatch($rule->id, $channel->id, $rule->displayName(), $message, $report, $batchKey);
-                $dispatched++;
+                if (! $held) {
+                    DeliverScheduledAlert::dispatch($rule->id, $channel->id, $rule->displayName(), $message, $report, $batchKey);
+                    $dispatched++;
+                } elseif ($channel->dormantReason() === null) {
+                    app(RecordHeldAlert::class)($rule, $channel, ['subject' => app(RenderAlertSubject::class)($rule), 'batch_key' => $batchKey]);
+                }
             }
         }
 

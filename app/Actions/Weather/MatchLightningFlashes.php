@@ -2,6 +2,8 @@
 
 namespace App\Actions\Weather;
 
+use App\Actions\Schedules\IsHeldBySchedule;
+use App\Actions\Schedules\RecordHeldAlert;
 use App\Enums\AlertCategory;
 use App\Jobs\DeliverScheduledAlert;
 use App\Models\AlertRule;
@@ -82,8 +84,14 @@ class MatchLightningFlashes
         $message = "Lightning detected in your area near {$rule->location->label}.";
         $batchKey = (string) Str::uuid();
 
+        $held = app(IsHeldBySchedule::class)($rule, $rule->location);
+
         foreach ($rule->notificationChannels as $channel) {
-            DeliverScheduledAlert::dispatch($rule->id, $channel->id, $rule->displayName(), $message, null, $batchKey);
+            if (! $held) {
+                DeliverScheduledAlert::dispatch($rule->id, $channel->id, $rule->displayName(), $message, null, $batchKey);
+            } elseif ($channel->dormantReason() === null) {
+                app(RecordHeldAlert::class)($rule, $channel, ['subject' => app(RenderAlertSubject::class)($rule), 'batch_key' => $batchKey]);
+            }
         }
     }
 }
