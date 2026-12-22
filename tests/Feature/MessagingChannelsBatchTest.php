@@ -273,7 +273,7 @@ test('the app\'s channel list shows them generically and never carries a secret'
         ->and($rows['whatsapp']['destination'])->toBe('+52 •••• 5678');
 
     foreach ($rows as $row) {
-        expect(array_keys($row))->toBe(['id', 'label', 'channel_type', 'type_label', 'destination', 'destination_label', 'verified', 'managed_by_app', 'created_at']);
+        expect(array_keys($row))->toBe(['id', 'label', 'channel_type', 'type_label', 'destination', 'destination_label', 'verified', 'managed_by_app', 'created_at', 'monthly_test']);
     }
 
     $body = $response->getContent();
