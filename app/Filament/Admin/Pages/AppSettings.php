@@ -129,6 +129,14 @@ class AppSettings extends Page implements HasForms
                                         ->required(fn (Get $get): bool => (bool) $get('message_prefix_enabled'))
                                         ->visible(fn (Get $get): bool => (bool) $get('message_prefix_enabled')),
                                 ]),
+                            Section::make('Monthly tests')->schema([
+                                Select::make('monthly_test_weekday')
+                                    ->label('Test day')
+                                    ->helperText('Monthly test messages go out on the first of this weekday in each month.')
+                                    ->options([1 => 'Monday', 2 => 'Tuesday', 3 => 'Wednesday', 4 => 'Thursday', 5 => 'Friday', 6 => 'Saturday', 7 => 'Sunday'])
+                                    ->selectablePlaceholder(false)
+                                    ->required(),
+                            ]),
                             Section::make('Updates')->schema([
                                 Toggle::make('update_check_enabled')
                                     ->label('Check GitHub for new releases')
@@ -214,12 +222,19 @@ class AppSettings extends Page implements HasForms
 
             $emailSettingsBefore = $this->emailSettings();
             $policyBefore = app(SignUpSettings::class)->policy;
+            $weekdayBefore = app(GeneralSettings::class)->monthly_test_weekday;
 
-            DB::transaction(function () use ($data): void {
+            DB::transaction(function () use ($data, $weekdayBefore): void {
                 foreach ([GeneralSettings::class, TierThresholdSettings::class, FeatureFlagsSettings::class, IntegrationSettings::class, SignUpSettings::class, UpdateSettings::class] as $class) {
                     $settings = app($class);
                     $settings->fill(Arr::only($data, array_keys($settings->toArray())));
                     $settings->save();
+                }
+
+                if (app(GeneralSettings::class)->monthly_test_weekday !== $weekdayBefore) {
+                    $general = app(GeneralSettings::class);
+                    $general->monthly_test_weekday_changed_at = now()->toIso8601String();
+                    $general->save();
                 }
 
                 $this->saveSecrets($data);

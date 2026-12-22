@@ -313,6 +313,11 @@ class NotificationChannelFactory extends Factory
         ]);
     }
 
+    public function monthlyTest(): static
+    {
+        return $this->state(fn () => ['monthly_test_enabled' => true, 'monthly_test_enabled_at' => now()->subYear()]);
+    }
+
     public function unverified(): static
     {
         return $this->state(fn () => [

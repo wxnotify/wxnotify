@@ -317,6 +317,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
             'tier_override' => Tier::class,
             'unit_system' => UnitSystem::class,
             'preferences' => 'array',
+            'monthly_test_settings_changed_at' => 'datetime',
         ];
     }
 

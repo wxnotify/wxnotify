@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\MonthlyTestResult;
 use App\Models\Concerns\BlockedDuringMaintenance;
 use Database\Factories\NotificationChannelFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -41,6 +42,10 @@ class NotificationChannel extends Model
             'apprise_url' => 'encrypted',
             'config' => 'encrypted:array',
             'verified_at' => 'datetime',
+            'monthly_test_enabled' => 'boolean',
+            'monthly_test_enabled_at' => 'datetime',
+            'monthly_test_result' => MonthlyTestResult::class,
+            'monthly_test_result_at' => 'datetime',
             'confirmation_code_expires_at' => 'datetime',
         ];
     }
