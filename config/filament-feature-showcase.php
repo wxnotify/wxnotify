@@ -6,7 +6,7 @@
  */
 return [
 
-    'current' => '0.0.31',
+    'current' => '0.0.32',
 
     // The nullable JSON column on users, and the key in it, that records the last version seen.
     'user_column' => 'preferences',
@@ -18,6 +18,37 @@ return [
 
     // Keyed by version, one entry per release.
     'changelog' => [
+
+        '0.0.32' => [
+            'title' => 'Alert schedules',
+            'features' => [
+                [
+                    'icon' => 'heroicon-o-clock',
+                    'title' => 'Choose when each alert can notify you',
+                    'description' => 'Schedules replace quiet hours. Name a schedule, such as "Office hours", set the hours for each day of the week, and use it on as many alerts as you like. A schedule can be Active (only notify during these hours) or Quiet (hold alerts during these hours). Find them on the new Schedules page, or under Settings in the app. Free on every plan, up to 20 per account.',
+                ],
+                [
+                    'icon' => 'heroicon-o-bolt',
+                    'title' => 'Tornado Warnings can still get through',
+                    'description' => 'Each schedule has a "Still send Tornado Warnings when this schedule holds alerts" box, ticked on new schedules.',
+                ],
+                [
+                    'icon' => 'heroicon-o-exclamation-triangle',
+                    'title' => 'Your quiet hours were carried over, so please check them',
+                    'description' => 'Each old quiet-hours window is now a Quiet schedule, named like "Quiet 22:00-07:00". As before, it holds Tornado Warnings too. Tick the box on the schedule if you want them to get through.',
+                ],
+                [
+                    'icon' => 'heroicon-o-bell-alert',
+                    'title' => 'Schedules now apply to more alerts',
+                    'description' => 'Lightning and threshold alerts follow them, and so do nationwide, office and county alerts, using your profile\'s timezone when there\'s no saved place. Some alerts that used to arrive overnight may now be held. Daily Weather Summary and Outlook Report alerts keep their own send time. A held alert isn\'t sent later.',
+                ],
+                [
+                    'icon' => 'heroicon-o-arrow-up-circle',
+                    'title' => 'Upgrading',
+                    'description' => 'This release removes the old quiet-hours fields, so don\'t update servers one at a time. Turn on maintenance mode, stop the queue workers on every server, update the code everywhere, back up the database, run the migrations once, then restart the workers. Picking a schedule in the app needs a new app build; update the server first. Older app builds keep working, but their quiet-hours fields no longer do anything. If you are coming from a version before 0.0.25, follow the 0.0.25 steps first.',
+                ],
+            ],
+        ],
 
         '0.0.31' => [
             'title' => 'Monthly test messages',
