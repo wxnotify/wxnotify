@@ -6,7 +6,7 @@
  */
 return [
 
-    'current' => '0.0.32',
+    'current' => '0.0.33',
 
     // The nullable JSON column on users, and the key in it, that records the last version seen.
     'user_column' => 'preferences',
@@ -18,6 +18,27 @@ return [
 
     // Keyed by version, one entry per release.
     'changelog' => [
+
+        '0.0.33' => [
+            'title' => 'Schedule improvements',
+            'features' => [
+                [
+                    'icon' => 'heroicon-o-clock',
+                    'title' => 'Schedules are easier to keep track of',
+                    'description' => 'The menu now shows how many schedules you have. My Alerts has a new Schedule column showing which schedule each alert uses, or "n/a" if it has none.',
+                ],
+                [
+                    'icon' => 'heroicon-o-bell-alert',
+                    'title' => 'Activity alerts for schedules',
+                    'description' => 'Activity alert rules can now notify you when a subscriber creates, updates or deletes a schedule. Existing rules don\'t include these until you edit a rule and tick them.',
+                ],
+                [
+                    'icon' => 'heroicon-o-arrow-up-circle',
+                    'title' => 'Upgrading',
+                    'description' => 'No database migrations or new settings. No new app build is needed. If you are coming from a version before 0.0.32, follow the 0.0.32 steps first.',
+                ],
+            ],
+        ],
 
         '0.0.32' => [
             'title' => 'Alert schedules',
