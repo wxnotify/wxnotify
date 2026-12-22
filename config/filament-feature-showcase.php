@@ -6,7 +6,7 @@
  */
 return [
 
-    'current' => '0.0.29',
+    'current' => '0.0.30',
 
     // The nullable JSON column on users, and the key in it, that records the last version seen.
     'user_column' => 'preferences',
@@ -18,6 +18,27 @@ return [
 
     // Keyed by version, one entry per release.
     'changelog' => [
+
+        '0.0.30' => [
+            'title' => 'Radar place files for GR2Analyst, GRLevel3 and Supercell-Wx',
+            'features' => [
+                [
+                    'icon' => 'heroicon-o-map',
+                    'title' => 'SPC outlooks, discussions and watches on your radar',
+                    'description' => 'Six public place files draw the Storm Prediction Center\'s convective outlooks (Day 1, 2, 3 and 4-8), Mesoscale Discussions, and tornado and severe thunderstorm watches on the radar program you already use. They need no account. Copy the addresses from Tools, then Place Files, or from the public page at /place-files. If SPC can\'t be reached, a file says so instead of looking like an all-clear.',
+                ],
+                [
+                    'icon' => 'heroicon-o-map-pin',
+                    'title' => 'Your places and live position on the radar',
+                    'description' => 'Two private files show your saved places as markers, and your phone\'s and Traccar devices\' last positions with the time of each. Each has its own link, shown once when you create it. Regenerating a link stops the old one, and every create or turn-off is written to the activity log. Live position is off until you turn it on. Anyone who has a link can see what it shows, so treat it like a password.',
+                ],
+                [
+                    'icon' => 'heroicon-o-arrow-up-circle',
+                    'title' => 'Upgrading',
+                    'description' => 'Run the database migration on update; it adds two empty columns to users. There are no new settings and no new app build. Place Files appears under Tools for every plan. If you serve the site through Cloudflare, don\'t let a cache rule cover /place-files/me/, and make sure the trusted-proxy and client-IP settings are set so the per-address limits see real visitors. If you are coming from a version before 0.0.25, follow the 0.0.25 steps first.',
+                ],
+            ],
+        ],
 
         '0.0.29' => [
             'title' => 'Phones keep their location when they sign in again',
