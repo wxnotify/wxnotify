@@ -32,6 +32,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $schedule->command('shapefile:scan')->daily();
         $schedule->command('alerts:dispatch-scheduled')->everyFifteenMinutes()->withoutOverlapping(30);
         $schedule->command('alerts:dispatch-outlook-reports')->everyFifteenMinutes()->withoutOverlapping(30);
+        $schedule->command('tests:dispatch-monthly')->everyFifteenMinutes()->withoutOverlapping(30);
         $schedule->command('traccar:poll-positions')->everyFiveMinutes()->withoutOverlapping();
         $schedule->command('pipeline:prune-deliveries')->hourly();
         $schedule->command('accounts:purge-deleted')->daily()->withoutOverlapping();
