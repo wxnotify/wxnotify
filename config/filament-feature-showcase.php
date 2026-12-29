@@ -6,7 +6,7 @@
  */
 return [
 
-    'current' => '0.0.34',
+    'current' => '0.0.35',
 
     // The nullable JSON column on users, and the key in it, that records the last version seen.
     'user_column' => 'preferences',
@@ -19,6 +19,26 @@ return [
     // Keyed by version, one entry per release.
     'changelog' => [
 
+        '0.0.35' => [
+            'title' => 'Security update',
+            'features' => [
+                [
+                    'icon' => 'heroicon-o-shield-check',
+                    'title' => 'Critical security update',
+                    'description' => 'Livewire 4.4.8, used by the dashboard, let someone who was not signed in run code on the server (GHSA-cj62-77f8-5j8p). Update as soon as you can. If you think your server was attacked before updating, change APP_KEY and the passwords and keys in your settings.',
+                ],
+                [
+                    'icon' => 'heroicon-o-arrow-path',
+                    'title' => 'Other security fixes',
+                    'description' => 'Filament, Laravel, Reverb and many other packages are updated to clear the remaining known security advisories.',
+                ],
+                [
+                    'icon' => 'heroicon-o-arrow-up-circle',
+                    'title' => 'Upgrading',
+                    'description' => 'This release adds database migrations for the cookie banner settings. Run them before using the new version, or pages will show an error. Refresh pages that were already open. No new settings or app build are needed.',
+                ],
+            ],
+        ],
         '0.0.34' => [
             'title' => 'Terms at sign-up',
             'features' => [
