@@ -141,6 +141,8 @@ test('a step ticks itself once its condition is true', function () {
     $before = Onboarding::for($owner)->stepState('reference-data', 'admin')->isCompleted();
 
     app(InstallReferenceData::class)();
+    // The package reads progress once per request; this is the next one.
+    Onboarding::forgetMemoized();
 
     expect($before)->toBeFalse()
         ->and(Onboarding::for($owner)->stepState('reference-data', 'admin')->isCompleted())->toBeTrue();
