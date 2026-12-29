@@ -15,6 +15,14 @@ return [
 
     'mode' => env('WXNOTIFY_MODE', 'cloud'),
 
+    // The hosted service's legal pages. When any is set, sign-up links them and asks for agreement; all
+    // blank (the default, and usual for a self-hosted install) asks nothing.
+    'legal' => [
+        'terms_url' => env('WXNOTIFY_TERMS_URL'),
+        'privacy_url' => env('WXNOTIFY_PRIVACY_URL'),
+        'disclaimer_url' => env('WXNOTIFY_DISCLAIMER_URL'),
+    ],
+
     // Days between a subscriber asking to delete their account and the daily purge removing it. They can
     // cancel by signing in during this window.
     'account_deletion_days' => (int) env('WXNOTIFY_ACCOUNT_DELETION_DAYS', 7),

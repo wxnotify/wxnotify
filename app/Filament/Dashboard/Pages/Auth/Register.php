@@ -6,10 +6,12 @@ use App\Actions\Account\SignUpGate;
 use App\Actions\Account\SignUpRefused;
 use App\Enums\SignUpPolicy;
 use App\Enums\SignUpRefusal;
+use App\Support\LegalPages;
 use Closure;
 use Coderflex\FilamentTurnstile\Forms\Components\Turnstile;
 use Filament\Auth\Pages\Register as BaseRegister;
 use Filament\Facades\Filament;
+use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Utilities\Get;
@@ -17,6 +19,7 @@ use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 use Filament\Support\Components\Attributes\Unexposed;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\HtmlString;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 
@@ -68,7 +71,15 @@ class Register extends BaseRegister
             $user = $gate->admit(
                 $this->data['invite_code'] ?? null,
                 $data['email'],
-                fn (): Model => parent::handleRegistration($data),
+                function () use ($data): Model {
+                    $user = parent::handleRegistration($data);
+
+                    if (LegalPages::published()) {
+                        $user->forceFill(['terms_accepted_at' => now()])->save();
+                    }
+
+                    return $user;
+                },
             );
         } catch (SignUpRefused $refused) {
             throw ValidationException::withMessages([
@@ -115,8 +126,19 @@ class Register extends BaseRegister
                     ->extraInputAttributes(['data-password-input' => true]),
                 View::make('filament.dashboard.password-requirements'),
                 $this->getPasswordConfirmationFormComponent(),
+                $this->termsFormComponent(),
                 ...$this->captchaComponents(),
             ]);
+    }
+
+    private function termsFormComponent(): Checkbox
+    {
+        return Checkbox::make('accept_terms')
+            ->label(fn (): HtmlString => LegalPages::sentence('I agree to the'))
+            ->visible(fn (): bool => LegalPages::published())
+            ->accepted()
+            ->validationMessages(['accepted' => 'You need to agree before you can create an account.'])
+            ->dehydrated(false);
     }
 
     /**

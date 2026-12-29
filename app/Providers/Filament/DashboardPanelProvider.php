@@ -15,6 +15,7 @@ use App\Http\Middleware\RedirectAdmins;
 use App\Models\User;
 use App\Support\Filament\RecoverableAppAuthentication;
 use App\Support\Filament\RecoverablePasskeyAuthentication;
+use App\Support\LegalPages;
 use App\Support\MaintenanceModeGuard;
 use Awcodes\Gravatar\GravatarPlugin;
 use CerealKiller97\FilamentBugReports\BugReportsPlugin;
@@ -134,9 +135,7 @@ class DashboardPanelProvider extends PanelProvider
                             ->outlined(false)
                             ->stateless(false)
                             // No button until the install has its own Google credentials.
-                            ->visible(fn (): bool => filled(config('services.google.client_id'))
-                                && filled(config('services.google.client_secret'))
-                                && filled(config('services.google.redirect'))),
+                            ->visible(fn (): bool => $this->googleSignInConfigured()),
                     ])
                     ->registration(function (string $provider, SocialiteUserContract $oauthUser, ?Authenticatable $user): bool {
                         // Never link to an unverified account: whoever created it knows its password
@@ -161,6 +160,11 @@ class DashboardPanelProvider extends PanelProvider
                             // Google (and Apple, once added) already verify the email address
                             // on their end — no reason to make the subscriber verify it again.
                             $user->markEmailAsVerified();
+
+                            // The Google button sits under a notice that continuing accepts them.
+                            if (LegalPages::published()) {
+                                $user->forceFill(['terms_accepted_at' => now()])->save();
+                            }
 
                             return $user;
                         });
@@ -208,6 +212,14 @@ class DashboardPanelProvider extends PanelProvider
                     )
                     : null,
             )
+            ->renderHook(
+                PanelsRenderHook::AUTH_LOGIN_FORM_AFTER,
+                fn (): string => $this->googleTermsNotice(),
+            )
+            ->renderHook(
+                PanelsRenderHook::AUTH_REGISTER_FORM_AFTER,
+                fn (): string => $this->googleTermsNotice(),
+            )
             ->middleware([
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,
@@ -247,5 +259,24 @@ class DashboardPanelProvider extends PanelProvider
             && filled(config('services.chatwoot.base_url'))
             && filled(config('services.chatwoot.website_token'))
             && ! app(ImpersonateManager::class)->isImpersonating();
+    }
+
+    private function googleSignInConfigured(): bool
+    {
+        return filled(config('services.google.client_id'))
+            && filled(config('services.google.client_secret'))
+            && filled(config('services.google.redirect'));
+    }
+
+    /** A new account made with Google never sees the sign-up checkbox, so say what continuing means. */
+    private function googleTermsNotice(): string
+    {
+        if (! $this->googleSignInConfigured() || ! LegalPages::published()) {
+            return '';
+        }
+
+        return '<p class="text-center text-sm text-gray-500 dark:text-gray-400">'
+            .LegalPages::sentence('By creating a new account with Google, you agree to the')->toHtml()
+            .'</p>';
     }
 }
