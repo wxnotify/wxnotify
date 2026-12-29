@@ -6,7 +6,7 @@
  */
 return [
 
-    'current' => '0.0.33',
+    'current' => '0.0.34',
 
     // The nullable JSON column on users, and the key in it, that records the last version seen.
     'user_column' => 'preferences',
@@ -19,6 +19,26 @@ return [
     // Keyed by version, one entry per release.
     'changelog' => [
 
+        '0.0.34' => [
+            'title' => 'Terms at sign-up',
+            'features' => [
+                [
+                    'icon' => 'heroicon-o-document-check',
+                    'title' => 'Terms at sign-up',
+                    'description' => 'If you publish terms, a privacy policy or a disclaimer, the sign-up page can now link to them and require people to agree before creating an account. The time they agreed is saved on their account.',
+                ],
+                [
+                    'icon' => 'heroicon-o-user-plus',
+                    'title' => 'Google sign-in',
+                    'description' => 'The sign-in and sign-up pages say that creating a new account with Google means agreeing to the same pages.',
+                ],
+                [
+                    'icon' => 'heroicon-o-arrow-up-circle',
+                    'title' => 'Upgrading',
+                    'description' => 'This release adds one database migration. To turn the agreement on, set WXNOTIFY_TERMS_URL, WXNOTIFY_PRIVACY_URL and WXNOTIFY_DISCLAIMER_URL to your page addresses. If you leave them blank, sign-up works as before. Existing accounts aren\'t asked to agree. No new app build is needed.',
+                ],
+            ],
+        ],
         '0.0.33' => [
             'title' => 'Schedule improvements',
             'features' => [
