@@ -6,6 +6,7 @@ use App\Models\NotificationChannel;
 use App\Support\ChannelTypes\ChannelTypeRegistry;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Laravel\Sanctum\PersonalAccessToken;
 
 /**
  * A channel as the app's list and screen need it. Never carries `apprise_url`, `config`, a URL, a
@@ -26,6 +27,7 @@ class ChannelResource extends JsonResource
         $type = app(ChannelTypeRegistry::class)->find($channel->channel_type);
         $summary = $type?->displaySummary($channel);
         $hasSummary = $summary !== null && $summary !== '—';
+        $accessToken = $request->user()?->currentAccessToken();
 
         return [
             'id' => $channel->id,
@@ -36,6 +38,9 @@ class ChannelResource extends JsonResource
             'destination_label' => $hasSummary ? $type->destinationLabel() : null,
             'verified' => $channel->isVerified(),
             'managed_by_app' => $channel->channel_type === 'mobile_push',
+            // The phone channel belonging to the sign-in that is asking, so the app can name it.
+            'this_device' => $accessToken instanceof PersonalAccessToken
+                && $channel->personal_access_token_id === $accessToken->id,
             'created_at' => $channel->created_at?->toIso8601String(),
             'monthly_test' => [
                 'enabled' => (bool) $channel->monthly_test_enabled,
