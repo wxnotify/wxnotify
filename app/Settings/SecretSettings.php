@@ -30,6 +30,8 @@ class SecretSettings extends Settings
      */
     public ?string $map_tiles_api_key;
 
+    public ?string $geocodio_api_key;
+
     public static function group(): string
     {
         return 'secrets';
@@ -48,6 +50,7 @@ class SecretSettings extends Settings
             'firebase_service_account',
             'traccar_polling_token',
             'map_tiles_api_key',
+            'geocodio_api_key',
         ];
     }
 }
