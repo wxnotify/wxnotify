@@ -10,6 +10,11 @@ use Fahiem\FilamentPinpoint\Pinpoint;
  */
 class AddressPinpoint extends Pinpoint
 {
+    public function getView(): string
+    {
+        return 'filament.forms.address-pinpoint';
+    }
+
     public function getNominatimUrl(): string
     {
         return url('/dashboard-geocoder');
