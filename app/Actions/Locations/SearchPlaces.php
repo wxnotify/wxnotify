@@ -6,7 +6,8 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 
 /**
- * Forward geocoding for the app's stationary-location picker, against the same Nominatim as the
+ * Forward geocoding for the stationary-location pickers: Geocodio first when a key is set, else
+ * (or when it has no usable answer) the same Nominatim as the
  * reverse lookups (the admin-set endpoint or the configured URL) and under the same rules: one
  * request per second app-wide (sharing the budget of the reverse lookups, as OSM's policy counts
  * every request), an identifying User-Agent, the endpoint vetted and pinned by HeartbeatUrlGuard,
@@ -29,9 +30,16 @@ class SearchPlaces
      */
     public function __invoke(string $query): array
     {
+        $text = trim((string) preg_replace('/\s+/', ' ', $query));
+
+        $places = $this->fromGeocodio($text);
+
+        if ($places !== null) {
+            return $this->result('found', $places);
+        }
+
         $nominatim = app(NominatimRequest::class);
         $base = $nominatim->endpoint();
-        $text = trim((string) preg_replace('/\s+/', ' ', $query));
         $cacheKey = 'forward-geocode:'.substr(sha1($base), 0, 12).':'.sha1(mb_strtolower($text));
 
         $cached = Cache::get($cacheKey);
@@ -72,6 +80,30 @@ class SearchPlaces
         Cache::put($cacheKey, $result, now()->addDays(self::CACHE_DAYS));
 
         return $result;
+    }
+
+    /**
+     * @return list<array{label: string, lat: float, lng: float}>|null null to ask Nominatim instead
+     */
+    private function fromGeocodio(string $text): ?array
+    {
+        $geocodio = app(GeocodioRequest::class);
+
+        if (! $geocodio->configured()) {
+            return null;
+        }
+
+        $cacheKey = 'forward-geocode:geocodio:'.sha1(mb_strtolower($text));
+        $places = Cache::get($cacheKey) ?? $geocodio('geocode', ['q' => $text, 'limit' => self::MAX_RESULTS], 'Geocodio lookup');
+
+        if ($places === null) {
+            return null;
+        }
+
+        $places = array_slice($places, 0, self::MAX_RESULTS);
+        Cache::put($cacheKey, $places, now()->addDays(self::CACHE_DAYS));
+
+        return $places;
     }
 
     /**
