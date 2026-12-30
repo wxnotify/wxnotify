@@ -5,15 +5,23 @@ namespace App\Http\Controllers;
 use App\Actions\Locations\ReverseGeocodeCoordinates;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Sleep;
 
 /**
  * The dashboard map picker's pin-to-address lookup, answering in the shape its script reads:
- * `display_name` to fill the address in, `error` to leave the form alone. Coordinates are not
+ * `display_name` fills the address in. The script keeps the previous address when it gets
+ * anything else, which would save it against the moved pin, so every lookup that finds nothing
+ * (none there, busy, failed or over the limit) answers with an empty one. Coordinates are not
  * logged or stored.
  */
 class GeocoderController extends Controller
 {
+    private const PER_MINUTE = 60;
+
+    private const THROTTLED_RETRIES = 2;
+
     public function reverse(Request $request, ReverseGeocodeCoordinates $reverse): JsonResponse
     {
         $validator = Validator::make($request->query(), [
@@ -25,12 +33,20 @@ class GeocoderController extends Controller
             return response()->json(['error' => 'invalid'], 422);
         }
 
-        $result = $reverse((float) $request->query('lat'), (float) $request->query('lon'));
+        if (! RateLimiter::attempt('web-pin-lookup:'.$request->user()->id, self::PER_MINUTE, fn (): bool => true)) {
+            return response()->json(['display_name' => '']);
+        }
 
-        return response()->json(match ($result['status']) {
-            'found' => ['display_name' => $result['address']],
-            'none' => ['display_name' => ''],
-            default => ['error' => 'unavailable'],
-        });
+        $lat = (float) $request->query('lat');
+        $lng = (float) $request->query('lon');
+        $result = $reverse($lat, $lng);
+
+        // Nominatim's one request a second is shared app-wide, so two quick pin moves collide.
+        for ($retry = 0; $result['status'] === 'throttled' && $retry < self::THROTTLED_RETRIES; $retry++) {
+            Sleep::for(1)->second();
+            $result = $reverse($lat, $lng);
+        }
+
+        return response()->json(['display_name' => $result['address'] ?? '']);
     }
 }

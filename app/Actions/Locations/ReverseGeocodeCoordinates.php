@@ -7,9 +7,9 @@ use Illuminate\Support\Facades\Log;
 
 /**
  * The nearest street address for a coordinate: from Geocodio when a key is set, else (or when
- * it has no usable answer) from a Nominatim reverse-geocoding endpoint: the admin-set one (Integrations tab) or the configured Nominatim URL
- * (the public OpenStreetMap instance by default, the same service the stationary
- * map picker uses from the subscriber's browser).
+ * it has no usable answer) from a Nominatim reverse-geocoding endpoint: the admin-set one
+ * (Integrations tab) or the configured Nominatim URL (the public OpenStreetMap instance by
+ * default).
  *
  * Follows OSM's usage policy: one request per second app-wide, an identifying
  * User-Agent, and results cached by coordinates rounded to about 11 m (a parked

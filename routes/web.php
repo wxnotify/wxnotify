@@ -22,7 +22,7 @@ Route::middleware(['auth'])->get(
 )->name('admin.shapefile-layers.geojson');
 
 // The dashboard map picker's address lookup.
-Route::middleware(['auth', 'verified:filament.dashboard.auth.email-verification.prompt', 'throttle:60,1'])
+Route::middleware(['auth', 'verified:filament.dashboard.auth.email-verification.prompt'])
     ->get('/dashboard-geocoder/reverse', [GeocoderController::class, 'reverse'])
     ->name('dashboard.geocoder.reverse');
 

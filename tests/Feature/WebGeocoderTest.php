@@ -9,6 +9,7 @@ use App\Support\Filament\AddressPinpoint;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Sleep;
 
 use function Pest\Livewire\livewire;
 
@@ -29,7 +30,33 @@ test('the reverse route answers in the shape the map picker reads', function (ar
 })->with([
     'found' => [['display_name' => '1 Main Street'], 200, ['display_name' => '1 Main Street']],
     'nothing there' => [['error' => 'Unable to geocode'], 200, ['display_name' => '']],
-    'geocoder down' => [[], 500, ['error' => 'unavailable']],
+    'geocoder down' => [[], 500, ['display_name' => '']],
+]);
+
+test('a throttled pin lookup is tried again', function () {
+    Http::fake(['nominatim.example.test/*' => Http::response(['display_name' => '2 Main Street'])]);
+    RateLimiter::hit(ReverseGeocodeCoordinates::RATE_LIMIT_KEY);
+    Sleep::fake();
+    Sleep::whenFakingSleep(fn () => RateLimiter::clear(ReverseGeocodeCoordinates::RATE_LIMIT_KEY));
+
+    $this->actingAs($this->user)->get('/dashboard-geocoder/reverse?lat=35.2&lon=-97.4')
+        ->assertExactJson(['display_name' => '2 Main Street']);
+});
+
+test('a pin that cannot be looked up clears the address rather than keep the old one', function (string $key, int $hits) {
+    Sleep::fake();
+    foreach (range(1, $hits) as $hit) {
+        RateLimiter::hit(str_replace('USER', (string) $this->user->id, $key));
+    }
+
+    $this->actingAs($this->user)->get('/dashboard-geocoder/reverse?lat=35.2&lon=-97.4')
+        ->assertOk()
+        ->assertExactJson(['display_name' => '']);
+
+    Http::assertNothingSent();
+})->with([
+    'geocoder still busy' => [ReverseGeocodeCoordinates::RATE_LIMIT_KEY, 1],
+    'subscriber over the limit' => ['web-pin-lookup:USER', 60],
 ]);
 
 test('the reverse route refuses a visitor who is not signed in and sends nothing', function () {
