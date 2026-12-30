@@ -6,7 +6,7 @@
  */
 return [
 
-    'current' => '0.0.36',
+    'current' => '0.0.37',
 
     // The nullable JSON column on users, and the key in it, that records the last version seen.
     'user_column' => 'preferences',
@@ -19,6 +19,31 @@ return [
     // Keyed by version, one entry per release.
     'changelog' => [
 
+        '0.0.37' => [
+            'title' => 'Better address lookup',
+            'features' => [
+                [
+                    'icon' => 'heroicon-o-map-pin',
+                    'title' => 'Geocodio address lookup',
+                    'description' => 'Address search and pin-to-address can now use Geocodio, which finds street addresses that OpenStreetMap misses. To turn it on, the owner enters a Geocodio API key under Integrations in the admin settings. Searched addresses and pin or device positions are then sent to Geocodio, and OpenStreetMap is used when Geocodio has no usable answer. Without a key, OpenStreetMap is used as before.',
+                ],
+                [
+                    'icon' => 'heroicon-o-pencil-square',
+                    'title' => 'Edit a location\'s address',
+                    'description' => 'You can now correct a saved location\'s address, for example to add a unit number. Moving the pin looks the address up again. Editing in the mobile app needs a new app build.',
+                ],
+                [
+                    'icon' => 'heroicon-o-magnifying-glass',
+                    'title' => 'Address search in the dashboard',
+                    'description' => 'The location map has a new search field with a Search button. The map\'s lookups now go through your server instead of straight from your browser to OpenStreetMap.',
+                ],
+                [
+                    'icon' => 'heroicon-o-arrow-up-circle',
+                    'title' => 'Upgrading',
+                    'description' => 'This release has one database migration. No new .env settings are needed. The multi-server deploy script handles the settings cache; if you update another way, run php artisan settings:clear-cache after migrating.',
+                ],
+            ],
+        ],
         '0.0.36' => [
             'title' => 'This device on the Channels page',
             'features' => [
