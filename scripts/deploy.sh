@@ -18,6 +18,8 @@ DIR=/var/www/wxnotify
 # Owns ${DIR} and is in the docker group, so nothing here needs sudo.
 SSH_USER=www-data
 APP_SERVERS=(a d c)
+# Versions of each image left on a server, so going back does not need a download.
+KEEP_VERSIONS=4
 
 usage() {
     echo "Usage: $0 <version>    a released version, such as 0.0.32" >&2
@@ -161,6 +163,36 @@ unpinned=()
 for server in "${APP_SERVERS[@]}"; do
     remote "$server" "grep -qx 'WXNOTIFY_VERSION=${version}' .env" && continue
     remote "$server" "sed -i 's/^WXNOTIFY_VERSION=.*/WXNOTIFY_VERSION=${version}/' .env" || unpinned+=("server-${server}")
+done
+
+# Old images fill the disk, and a full disk stops the next deploy. Only tags are removed that are older than the
+# newest ${KEEP_VERSIONS} versions of each of our images; the one just deployed always stays. A failure here is
+# only reported: the new version is already running.
+remove_old_images() {
+    local server=$1 images old
+
+    images=$(remote "$server" "docker images --format '{{.Repository}} {{.Tag}}'") || return 1
+    # Ours are the images that have the deployed version; other tags on the server are left alone.
+    old=$(awk -v deployed="$version" '
+            $2 == deployed { ours[$1] = 1 }
+            $2 ~ /^[0-9]+\.[0-9]+\.[0-9]+$/ { line[NR] = $1 " " $2 }
+            END { for (n in line) { split(line[n], part, " "); if (part[1] in ours) print line[n] } }
+        ' <<<"$images" \
+        | sort -k1,1 -k2,2Vr \
+        | awk -v keep="$KEEP_VERSIONS" -v deployed="$version" '++seen[$1] > keep && $2 != deployed { print $1 ":" $2 }' \
+        | tr '\n' ' ')
+
+    if [[ -n $old ]]; then
+        remote "$server" "docker rmi ${old% }" || return 1
+    fi
+
+    # Untagged leftovers of earlier pulls.
+    remote "$server" "docker image prune -f"
+}
+
+say "Removing old images"
+for server in "${APP_SERVERS[@]}"; do
+    remove_old_images "$server" || echo "WARNING: could not remove old images on server-${server}" >&2
 done
 
 say "Done"

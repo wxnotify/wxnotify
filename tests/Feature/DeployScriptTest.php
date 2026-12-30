@@ -21,6 +21,13 @@ case "$args" in
     *"pg_dump"*) [[ $FAIL == backup ]] && exit 1 ;;
     *"grep -qx"*) exit 1 ;;
     *"test -w .env"*) [[ $FAIL == env ]] && exit 1 ;;
+    *"docker images"*)
+        for repo in wxnotify/wxnotify wxnotify/nwws; do
+            for tag in 0.0.9 0.0.10 0.0.28 0.0.29 0.0.30 0.0.31 0.0.32; do echo "$repo $tag"; done
+        done
+        echo "caronc/apprise 2.2.0"
+        echo "redis alpine" ;;
+    *"docker rmi"*) [[ $FAIL == cleanup ]] && exit 1 ;;
 esac
 exit 0
 SH);
@@ -139,4 +146,49 @@ test('it signs in as www-data, needs no sudo, and saves a fast-compressed backup
     // www-data's home is /var/www, which it cannot write, so nothing goes under ~.
     neverRan($run, '~');
     expect($run['commands'][ran($run, 'b', 'pg_dump')])->toContain('-Z zstd:1')->toContain('> backups/before-0.0.32-');
+});
+
+/** @return list<string> the image references each "docker rmi" sent to this server asked to remove, sorted */
+function removedImages(array $run, string $server): array
+{
+    $command = $run['commands'][ran($run, $server, 'docker rmi ')];
+
+    return collect(explode(' ', str($command)->after('docker rmi ')->value()))->sort()->values()->all();
+}
+
+test('after a deploy each app server keeps the four newest versions of every image and removes older ones', function () {
+    $run = deploy(['0.0.32'], pending: false);
+
+    $old = collect(['wxnotify/nwws', 'wxnotify/wxnotify'])
+        ->crossJoin(['0.0.10', '0.0.28', '0.0.9'])
+        ->map(fn (array $pair): string => implode(':', $pair))
+        ->sort()->values()->all();
+
+    expect($run['exit'])->toBe(0);
+    foreach (['a', 'd', 'c'] as $server) {
+        expect(removedImages($run, $server))->toBe($old)
+            ->and(ran($run, $server, 'docker image prune -f'))->toBeGreaterThan(ran($run, 'c', 'up -d --wait'));
+    }
+    neverRan($run, 'prune -a');
+});
+
+test('the version being deployed is kept even when four newer ones are on the server', function () {
+    $run = deploy(['0.0.9'], "rollback\n", pending: false);
+
+    expect($run['exit'])->toBe(0)
+        ->and(removedImages($run, 'c'))->not->toContain('wxnotify/wxnotify:0.0.9')
+        ->toContain('wxnotify/wxnotify:0.0.10', 'wxnotify/wxnotify:0.0.28');
+});
+
+test('a cleanup that fails is reported and does not fail the deploy', function () {
+    $run = deploy(['0.0.32'], pending: false, fail: 'cleanup');
+
+    expect($run['exit'])->toBe(0)->and($run['output'])->toContain('could not remove old images on server-a');
+});
+
+test('nothing is removed when the deploy does not finish', function () {
+    $run = deploy(['0.0.32'], "yes\n", fail: 'migrate');
+
+    neverRan($run, 'docker rmi');
+    neverRan($run, 'prune');
 });
