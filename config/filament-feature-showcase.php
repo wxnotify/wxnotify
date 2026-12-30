@@ -6,7 +6,7 @@
  */
 return [
 
-    'current' => '0.0.35',
+    'current' => '0.0.36',
 
     // The nullable JSON column on users, and the key in it, that records the last version seen.
     'user_column' => 'preferences',
@@ -19,6 +19,21 @@ return [
     // Keyed by version, one entry per release.
     'changelog' => [
 
+        '0.0.36' => [
+            'title' => 'This device on the Channels page',
+            'features' => [
+                [
+                    'icon' => 'heroicon-o-device-phone-mobile',
+                    'title' => 'The app can mark its own channel',
+                    'description' => 'The channel list now tells the mobile app which phone channel belongs to the device you are using, so it can show "(This device)" next to it. You need an app build that includes the label.',
+                ],
+                [
+                    'icon' => 'heroicon-o-trash',
+                    'title' => 'Deploys clean up old images',
+                    'description' => 'The multi-server deploy script now keeps the four newest versions of each WxNotify image on each app server and removes older ones. No database migration or new settings are needed.',
+                ],
+            ],
+        ],
         '0.0.35' => [
             'title' => 'Security update',
             'features' => [
