@@ -238,7 +238,8 @@ class AppSettings extends Page implements HasForms
                 }
 
                 $this->saveSecrets($data);
-                $this->saveMapTilesKey($data);
+                $this->saveOwnerKey($data, 'map_tiles_api_key');
+                $this->saveOwnerKey($data, 'geocodio_api_key');
             });
 
             $policyAfter = app(SignUpSettings::class)->policy;
@@ -261,6 +262,8 @@ class AppSettings extends Page implements HasForms
 
             $this->data['map_tiles_api_key'] = null;
             $this->data['clear_map_tiles_api_key'] = false;
+            $this->data['geocodio_api_key'] = null;
+            $this->data['clear_geocodio_api_key'] = false;
         }
 
         Notification::make()->success()->title('Settings saved')->send();
@@ -328,37 +331,63 @@ class AppSettings extends Page implements HasForms
     }
 
     /**
-     * The map tiler's key lives with the secrets (encrypted, owner-only, never
-     * pre-filled) but is edited beside its toggle; the remove checkbox wins.
+     * The map tiler and Geocodio keys live with the secrets (encrypted, owner-only,
+     * never pre-filled) but are edited beside what uses them; the remove checkbox wins.
      *
      * @param  array<string, mixed>  $data
      */
-    private function saveMapTilesKey(array $data): void
+    private function saveOwnerKey(array $data, string $property): void
     {
         if (auth()->user()?->is_owner !== true) {
             return;
         }
 
-        if (! empty($data['clear_map_tiles_api_key'])) {
+        if (! empty($data["clear_{$property}"])) {
             $key = null;
-        } elseif (filled($data['map_tiles_api_key'] ?? null)) {
-            $key = trim((string) $data['map_tiles_api_key']);
+        } elseif (filled($data[$property] ?? null)) {
+            $key = trim((string) $data[$property]);
         } else {
             return;
         }
 
         $settings = app(SecretSettings::class);
-        $settings->map_tiles_api_key = $key;
+        $settings->{$property} = $key;
         $settings->save();
     }
 
     private function mapTilesKeyStored(): bool
     {
+        return $this->ownerKeyStored('map_tiles_api_key');
+    }
+
+    private function ownerKeyStored(string $property): bool
+    {
         try {
-            return filled(app(SecretSettings::class)->map_tiles_api_key);
+            return filled(app(SecretSettings::class)->{$property});
         } catch (Throwable) {
             return false;
         }
+    }
+
+    private function addressLookupSection(): Section
+    {
+        return Section::make('Address lookup')
+            ->description('With a Geocodio API key, address searches and pin or device positions are sent to Geocodio to get street addresses. Without one, or when Geocodio has no usable answer, OpenStreetMap Nominatim is used.')
+            ->schema([
+                TextInput::make('geocodio_api_key')
+                    ->label('Geocodio API key')
+                    ->password()
+                    ->autocomplete('new-password')
+                    ->maxLength(255)
+                    ->helperText(fn (): string => $this->ownerKeyStored('geocodio_api_key') ? 'Set. Enter a new value to replace it.' : 'Not set.')
+                    ->visible(fn (): bool => $this->isOwner()),
+                Checkbox::make('clear_geocodio_api_key')
+                    ->label('Remove the stored Geocodio key')
+                    ->dehydrated()
+                    ->visible(fn (): bool => $this->isOwner() && $this->ownerKeyStored('geocodio_api_key')),
+                Text::make('Only the owner can enter the API key.')
+                    ->visible(fn (): bool => ! $this->isOwner()),
+            ]);
     }
 
     private function isOwner(): bool
@@ -508,6 +537,7 @@ class AppSettings extends Page implements HasForms
                     Toggle::make('reverse_geocoding_enabled')->label('Reverse geocoding enabled')->live(),
                     $this->endpointField('reverse_geocoding_endpoint', 'Nominatim endpoint (optional)', 'reverse_geocoding_enabled', required: false),
                 ]),
+            $this->addressLookupSection(),
             Section::make('Heartbeat')
                 ->description('Healthchecks ping URLs. A feed\'s URL is requested each time that feed delivers a product; leave a URL blank to skip that feed.')
                 ->schema([

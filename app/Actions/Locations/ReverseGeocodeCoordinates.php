@@ -6,10 +6,10 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 
 /**
- * The nearest street address for a coordinate, from a Nominatim reverse-geocoding
- * endpoint: the admin-set one (Integrations tab) or the configured Nominatim URL
- * (the public OpenStreetMap instance by default, the same service the stationary
- * map picker uses from the subscriber's browser).
+ * The nearest street address for a coordinate: from Geocodio when a key is set, else (or when
+ * it has no usable answer) from a Nominatim reverse-geocoding endpoint: the admin-set one
+ * (Integrations tab) or the configured Nominatim URL (the public OpenStreetMap instance by
+ * default).
  *
  * Follows OSM's usage policy: one request per second app-wide, an identifying
  * User-Agent, and results cached by coordinates rounded to about 11 m (a parked
@@ -36,6 +36,12 @@ class ReverseGeocodeCoordinates
      */
     public function __invoke(float $lat, float $lng): array
     {
+        $address = $this->fromGeocodio($lat, $lng);
+
+        if ($address !== null) {
+            return $this->result('found', $address);
+        }
+
         $nominatim = app(NominatimRequest::class);
         $base = $nominatim->endpoint();
         $cacheKey = sprintf('reverse-geocode:%s:%.4f:%.4f', substr(sha1($base), 0, 12), $lat, $lng);
@@ -77,6 +83,27 @@ class ReverseGeocodeCoordinates
         Cache::put($cacheKey, $result, now()->addDays(self::CACHE_DAYS));
 
         return $result;
+    }
+
+    /**
+     * Null to ask Nominatim instead.
+     */
+    private function fromGeocodio(float $lat, float $lng): ?string
+    {
+        $geocodio = app(GeocodioRequest::class);
+
+        if (! $geocodio->configured()) {
+            return null;
+        }
+
+        $cacheKey = sprintf('reverse-geocode:geocodio:%.4f:%.4f', $lat, $lng);
+        $address = Cache::get($cacheKey) ?? $geocodio('reverse', ['q' => round($lat, 7).','.round($lng, 7), 'limit' => 1], 'Geocodio lookup')[0]['label'] ?? null;
+
+        if ($address !== null) {
+            Cache::put($cacheKey, $address, now()->addDays(self::CACHE_DAYS));
+        }
+
+        return $address;
     }
 
     /**

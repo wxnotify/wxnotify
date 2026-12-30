@@ -28,11 +28,12 @@ class UpdateSavedLocation
             }
 
             if (isset($data['lat'], $data['lng'])) {
-                $changes += [
-                    'lat' => $data['lat'],
-                    'lng' => $data['lng'],
-                    'address' => filled($data['address'] ?? null) ? $data['address'] : null,
-                ];
+                $changes += ['lat' => $data['lat'], 'lng' => $data['lng']];
+            }
+
+            // The address text can be corrected on its own; a moved pin without one clears it.
+            if (array_key_exists('address', $data) || isset($changes['lat'])) {
+                $changes['address'] = filled($data['address'] ?? null) ? $data['address'] : null;
             }
         }
 

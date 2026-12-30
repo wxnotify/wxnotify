@@ -76,6 +76,10 @@ return [
         'service_account' => env('FIREBASE_SERVICE_ACCOUNT'),
     ],
 
+    'geocodio' => [
+        'url' => 'https://api.geocod.io/v2.2',
+    ],
+
     'traccar' => [
         'polling_token' => env('TRACCAR_POLLING_TOKEN'),
     ],

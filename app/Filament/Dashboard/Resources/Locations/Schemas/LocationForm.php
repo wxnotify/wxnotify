@@ -2,24 +2,30 @@
 
 namespace App\Filament\Dashboard\Resources\Locations\Schemas;
 
+use App\Actions\Locations\SearchPlaces;
 use App\Actions\Traccar\ListTraccarDevices;
 use App\Actions\Weather\ResolveTimezoneFromCoordinates;
 use App\Enums\LocationType;
 use App\Enums\MobileSource;
 use App\Models\Location;
+use App\Support\Filament\AddressPinpoint;
 use App\Support\Timezones;
-use Fahiem\FilamentPinpoint\Pinpoint;
+use Closure;
+use Filament\Actions\Action;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
+use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Callout;
 use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
+use Filament\Schemas\Contracts\HasSchemas;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\Rules\Exists;
 use Tapp\FilamentTimezoneField\Forms\Components\TimezoneSelect;
 
@@ -75,12 +81,14 @@ class LocationForm
         $visible = fn (Get $get): bool => $get('type') === LocationType::Stationary->value;
 
         return [
-            Pinpoint::make('coordinates')
+            ...self::searchFields($visible),
+            AddressPinpoint::make('coordinates')
                 ->label('Location')
                 ->provider('leaflet')
                 ->latField('lat')
                 ->lngField('lng')
                 ->addressField('address')
+                ->searchable(false)
                 ->dehydrated(false)
                 ->visible($visible),
             Hidden::make('lat')
@@ -94,11 +102,86 @@ class LocationForm
                 ->required($visible)
                 ->visible($visible),
             TextInput::make('address')
-                ->label('Resolved address')
-                ->readOnly()
+                ->label('Address')
+                ->maxLength(255)
                 ->visible($visible)
-                ->helperText('Filled in automatically from the map above — search, drag the marker, or use your current location.'),
+                ->helperText('Filled in from the map above. You can edit it, for example to add a unit number; moving the marker looks it up again.'),
         ];
+    }
+
+    /**
+     * Address search with a button: nothing is sent while typing. These fields only drive the
+     * map and the saved fields below, and are never saved themselves.
+     *
+     * @return array<Component>
+     */
+    private static function searchFields(Closure $visible): array
+    {
+        return [
+            TextInput::make('place_search')
+                ->label('Search for an address or place')
+                ->maxLength(200)
+                ->dehydrated(false)
+                ->visible($visible)
+                // Enter would otherwise submit the whole form.
+                ->extraInputAttributes(['x-on:keydown.enter.prevent' => "\$el.closest('.fi-input-wrp').querySelector('button')?.click()"])
+                ->suffixAction(Action::make('searchPlaces')
+                    ->label('Search')
+                    ->button()
+                    ->action(fn (Set $set, Get $get, SearchPlaces $search) => self::searchPlaces($set, $get, $search))),
+            Hidden::make('place_results')
+                ->dehydrated(false)
+                ->visible($visible),
+            Radio::make('place_choice')
+                ->label('Choose a match')
+                ->options(fn (Get $get): array => array_column($get('place_results') ?? [], 'label'))
+                ->live()
+                ->afterStateUpdated(fn (mixed $state, Set $set, Get $get, Component $component) => self::choosePlace($state, $set, $get, $component->getLivewire()))
+                ->dehydrated(false)
+                ->visible(fn (Get $get): bool => $visible($get) && filled($get('place_results'))),
+        ];
+    }
+
+    private static function searchPlaces(Set $set, Get $get, SearchPlaces $search): void
+    {
+        $query = trim((string) $get('place_search'));
+        $set('place_results', []);
+        $set('place_choice', null);
+
+        if (mb_strlen($query) < 3) {
+            Notification::make()->warning()->title('Type at least three characters to search.')->send();
+
+            return;
+        }
+
+        $result = RateLimiter::attempt('web-place-search:'.auth()->id(), 10, fn (): bool => true)
+            ? $search($query)
+            : ['status' => 'throttled', 'places' => []];
+
+        match ($result['status']) {
+            'found' => $set('place_results', $result['places']),
+            'none' => Notification::make()->warning()->title('No places found. Try a fuller address.')->send(),
+            default => Notification::make()->warning()->title('Search is busy or unavailable. Try again in a moment.')->send(),
+        };
+    }
+
+    private static function choosePlace(mixed $index, Set $set, Get $get, HasSchemas $livewire): void
+    {
+        $place = is_numeric($index) ? ($get('place_results')[(int) $index] ?? null) : null;
+
+        if ($place === null) {
+            return;
+        }
+
+        $set('lat', $place['lat']);
+        $set('lng', $place['lng']);
+        $set('address', $place['label']);
+        $set('place_results', []);
+        $set('place_choice', null);
+        self::seedTimezoneFallback($set, $get);
+
+        // The map ignores Livewire re-renders, so it is told where to go.
+        $livewire->dispatch('pinpoint-address-chosen', lat: $place['lat'], lng: $place['lng']);
     }
 
     /**

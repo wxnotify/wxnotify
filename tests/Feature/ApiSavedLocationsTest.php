@@ -214,3 +214,17 @@ test('during maintenance a write answers 503 with the maintenance message as pla
     $response->assertStatus(503);
     expect($response->getContent())->toBe('Back soon.')->and(Location::where('user_id', $this->user->id)->count())->toBe(0);
 });
+
+test('a stationary address can be changed without moving the pin', function () {
+    $location = Location::factory()->for($this->user)->create(['label' => 'Home', 'lat' => 35.0, 'lng' => -97.0, 'address' => 'Old', 'timezone' => 'America/Chicago']);
+
+    locationCall($this, 'PUT', "/api/v1/locations/{$location->id}", ['label' => 'Home', 'address' => 'Unit 2, 1 Lake Road'])->assertOk();
+
+    expect($location->fresh())->address->toBe('Unit 2, 1 Lake Road')->timezone->toBe('America/Chicago')
+        ->and((float) $location->fresh()->lat)->toBe(35.0)
+        ->and((float) $location->fresh()->lng)->toBe(-97.0);
+
+    locationCall($this, 'PUT', "/api/v1/locations/{$location->id}", ['label' => 'Home', 'address' => null])->assertOk();
+
+    expect($location->fresh()->address)->toBeNull();
+});
