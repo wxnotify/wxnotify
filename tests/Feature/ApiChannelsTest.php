@@ -72,3 +72,13 @@ test('the list is the subscriber\'s own channels, oldest first, of every type, a
         ->not->toContain('apprise_url')
         ->not->toContain('config');
 });
+
+test('only the channel of the phone asking is marked as this device', function () {
+    $mine = NotificationChannel::factory()->for($this->user)->mobilePush('fcm-mine')->create(['personal_access_token_id' => $this->phone->accessToken->id]);
+    $other = NotificationChannel::factory()->for($this->user)->mobilePush('fcm-other')->create(['personal_access_token_id' => $this->user->createToken('iPad', ['app'])->accessToken->id]);
+    $email = NotificationChannel::factory()->for($this->user)->email('pat@example.com')->create();
+
+    $rows = collect(apiChannelCall($this, 'GET', '/api/v1/channels')->assertOk()->json('data'))->pluck('this_device', 'id');
+
+    expect($rows->all())->toBe([$mine->id => true, $other->id => false, $email->id => false]);
+});
