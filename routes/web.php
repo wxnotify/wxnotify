@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\ShapefileLayerGeoJsonController;
 use App\Http\Controllers\AppAuthorizationController;
+use App\Http\Controllers\GeocoderController;
 use App\Http\Controllers\PlaceFileController;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
@@ -19,6 +20,11 @@ Route::middleware(['auth'])->get(
     '/admin/shapefile-layers/{shapefileLayer}/geojson',
     ShapefileLayerGeoJsonController::class,
 )->name('admin.shapefile-layers.geojson');
+
+// The dashboard map picker's address lookup.
+Route::middleware(['auth', 'verified:filament.dashboard.auth.email-verification.prompt', 'throttle:60,1'])
+    ->get('/dashboard-geocoder/reverse', [GeocoderController::class, 'reverse'])
+    ->name('dashboard.geocoder.reverse');
 
 Route::middleware(['auth', 'throttle:app-authorize'])->prefix('app-auth')->group(function () {
     Route::get('/authorize', [AppAuthorizationController::class, 'show'])->name('app-auth.authorize');

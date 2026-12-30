@@ -7,8 +7,8 @@ use App\Actions\Weather\ResolveTimezoneFromCoordinates;
 use App\Enums\LocationType;
 use App\Enums\MobileSource;
 use App\Models\Location;
+use App\Support\Filament\AddressPinpoint;
 use App\Support\Timezones;
-use Fahiem\FilamentPinpoint\Pinpoint;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Radio;
@@ -75,12 +75,13 @@ class LocationForm
         $visible = fn (Get $get): bool => $get('type') === LocationType::Stationary->value;
 
         return [
-            Pinpoint::make('coordinates')
+            AddressPinpoint::make('coordinates')
                 ->label('Location')
                 ->provider('leaflet')
                 ->latField('lat')
                 ->lngField('lng')
                 ->addressField('address')
+                ->searchable(false)
                 ->dehydrated(false)
                 ->visible($visible),
             Hidden::make('lat')
@@ -94,10 +95,10 @@ class LocationForm
                 ->required($visible)
                 ->visible($visible),
             TextInput::make('address')
-                ->label('Resolved address')
-                ->readOnly()
+                ->label('Address')
+                ->maxLength(255)
                 ->visible($visible)
-                ->helperText('Filled in automatically from the map above — search, drag the marker, or use your current location.'),
+                ->helperText('Filled in from the map above. You can edit it, for example to add a unit number; moving the marker looks it up again.'),
         ];
     }
 
