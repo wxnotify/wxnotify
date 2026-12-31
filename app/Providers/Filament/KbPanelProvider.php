@@ -6,7 +6,6 @@ use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
-use Filament\Pages\Dashboard;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
@@ -25,18 +24,17 @@ class KbPanelProvider extends PanelProvider
         return $panel
             ->id('kb')
             ->path('kb')
+            ->viteTheme('resources/css/filament/dashboard/theme.css')
             ->colors([
-                'primary' => Color::Amber,
+                'primary' => Color::Blue,
             ])
+            ->brandName(generateBrandName())
             ->discoverResources(in: app_path('Filament/Kb/Resources'), for: 'App\Filament\Kb\Resources')
             ->discoverPages(in: app_path('Filament/Kb/Pages'), for: 'App\Filament\Kb\Pages')
-            ->pages([
-                Dashboard::class,
-            ])
             ->discoverWidgets(in: app_path('Filament/Kb/Widgets'), for: 'App\Filament\Kb\Widgets')
             ->widgets([])
             ->plugins([
-                KnowledgeBasePlugin::make(),
+                KnowledgeBasePlugin::make('resources/kb'),
             ])
             ->middleware([
                 EncryptCookies::class,
