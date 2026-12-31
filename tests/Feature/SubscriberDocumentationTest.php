@@ -52,3 +52,33 @@ it('names no plan or price', function () {
         expect(file_get_contents($file))->not->toMatch('/\$\d|\b(Free|Plus|Pro) (plan|tier)\b/i');
     }
 });
+
+it('offers the matching page on a screen', function (string $path, string $page) {
+    $this->actingAs(User::factory()->create())
+        ->get($path)
+        ->assertOk()
+        ->assertSee("kb.{$page}", false);
+})->with([
+    'places' => ['/dashboard/locations', 'adding-a-place'],
+    'new place' => ['/dashboard/locations/create', 'adding-a-place'],
+    'channels' => ['/dashboard/notification-channels', 'adding-a-channel'],
+    'new channel' => ['/dashboard/connect-channel', 'adding-a-channel'],
+    'alerts' => ['/dashboard/alert-rules', 'creating-an-alert'],
+    'new alert' => ['/dashboard/alert-rules/create', 'creating-an-alert'],
+]);
+
+it('offers no help page on other screens', function () {
+    $this->actingAs(User::factory()->create())
+        ->get('/dashboard')
+        ->assertOk()
+        ->assertDontSee('kb.adding', false);
+});
+
+it('still loads a screen with help when the app locale is not English', function () {
+    app()->setLocale('es');
+
+    $this->actingAs(User::factory()->create())
+        ->get('/dashboard/locations')
+        ->assertOk()
+        ->assertSee('kb.adding-a-place', false);
+});

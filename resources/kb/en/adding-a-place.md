@@ -2,8 +2,6 @@
 title: Adding a place
 order: 2
 ---
-# Adding a place
-
 Open **My Locations** and choose **New location**.
 
 1. In **Name this location**, type a name you will recognise, such as "Home" or "Work". Your alerts use this name.

@@ -174,7 +174,9 @@ class DashboardPanelProvider extends PanelProvider
                         return $user;
                     }),
                 KnowledgeBaseCompanionPlugin::make()
-                    ->knowledgeBasePanelId('kb'),
+                    ->knowledgeBasePanelId('kb')
+                    ->modalPreviews()
+                    ->slideOverPreviews(),
                 FilamentBackgroundsPlugin::make()
                     ->imageProvider(
                         MyImages::make()

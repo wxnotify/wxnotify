@@ -2,8 +2,6 @@
 title: Nothing arrived?
 order: 5
 ---
-# Nothing arrived?
-
 Work down this list.
 
 1. **Is the alert on?** In **My Alerts**, check that the **Active** switch is on.

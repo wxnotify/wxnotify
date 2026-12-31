@@ -24,12 +24,13 @@ use Filament\Schemas\Components\Wizard;
 use Filament\Schemas\Components\Wizard\Step;
 use Filament\Schemas\Schema;
 use Filament\Support\Exceptions\Halt;
+use Guava\FilamentKnowledgeBase\Contracts\HasKnowledgeBase;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\HtmlString;
 use ToneGabes\BetterOptions\Forms\Components\RadioCards;
 use UnitEnum;
 
-class ConnectChannel extends Page implements HasForms
+class ConnectChannel extends Page implements HasForms, HasKnowledgeBase
 {
     use InteractsWithForms;
 
@@ -294,5 +295,10 @@ class ConnectChannel extends Page implements HasForms
             ->send();
 
         $this->redirect(route('filament.dashboard.resources.notification-channels.index'));
+    }
+
+    public static function getDocumentation(): array
+    {
+        return ['adding-a-channel'];
     }
 }

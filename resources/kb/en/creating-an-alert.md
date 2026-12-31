@@ -2,8 +2,6 @@
 title: Creating an alert
 order: 4
 ---
-# Creating an alert
-
 Add [a place](/kb/adding-a-place) and [a channel](/kb/adding-a-channel) first. Then open **My Alerts** and choose **New Alert**.
 
 1. **Category.** Pick the kind of alert. For warnings, watches and advisories, choose **Weather Alerts**.
@@ -13,13 +11,11 @@ Add [a place](/kb/adding-a-place) and [a channel](/kb/adding-a-channel) first. T
 
 ## How a product matches
 
-| Choice | You are told when |
-| --- | --- |
-| By my location | One of the places you pick is inside the affected area |
-| By product polygon | One of your places is inside the warning's drawn shape |
-| By county/zone (UGC) | It names a county or forecast zone you pick |
-| By issuing office (WFO) | A Weather Service office you pick issues it |
-| All products, any location | It is issued anywhere in the country |
+- **By my location:** one of the places you pick is inside the affected area.
+- **By product polygon:** one of your places is inside the warning's drawn shape.
+- **By county/zone (UGC):** it names a county or forecast zone you pick.
+- **By issuing office (WFO):** a Weather Service office you pick issues it.
+- **All products, any location:** it is issued anywhere in the country.
 
 Not every choice is offered for every product. For most people, **By my location** is the one to use.
 

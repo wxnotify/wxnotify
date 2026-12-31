@@ -2,8 +2,6 @@
 title: Adding a channel
 order: 3
 ---
-# Adding a channel
-
 Open **Notification Channels** and choose **New channel**. You only see the kinds of channel that can be used on your account.
 
 1. **Choose a channel.** Pick how you want to be reached.

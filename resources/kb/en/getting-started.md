@@ -2,8 +2,6 @@
 title: Getting started
 order: 1
 ---
-# Getting started
-
 WxNotify sends you a message when weather that matters to you is on the way. Three things make that happen:
 
 - A **place** is somewhere you care about, such as your home or work.
