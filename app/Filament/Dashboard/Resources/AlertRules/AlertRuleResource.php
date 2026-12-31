@@ -17,10 +17,11 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use Guava\FilamentKnowledgeBase\Contracts\HasKnowledgeBase;
 use Illuminate\Database\Eloquent\Builder;
 use UnitEnum;
 
-class AlertRuleResource extends Resource
+class AlertRuleResource extends Resource implements HasKnowledgeBase
 {
     protected static ?string $model = AlertRule::class;
 
@@ -82,5 +83,10 @@ class AlertRuleResource extends Resource
     public static function getNavigationBadge(): ?string
     {
         return (string) static::getEloquentQuery()->count();
+    }
+
+    public static function getDocumentation(): array
+    {
+        return ['creating-an-alert'];
     }
 }
