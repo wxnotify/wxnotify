@@ -6,7 +6,7 @@
  */
 return [
 
-    'current' => '0.0.37',
+    'current' => '0.0.38',
 
     // The nullable JSON column on users, and the key in it, that records the last version seen.
     'user_column' => 'preferences',
@@ -19,6 +19,31 @@ return [
     // Keyed by version, one entry per release.
     'changelog' => [
 
+        '0.0.38' => [
+            'title' => 'Help for new subscribers',
+            'features' => [
+                [
+                    'icon' => 'heroicon-o-book-open',
+                    'title' => 'Documentation pages',
+                    'description' => 'The Documentation button now opens five short pages: Getting started, Adding a place, Adding a channel, Creating an alert, and Nothing arrived?',
+                ],
+                [
+                    'icon' => 'heroicon-o-question-mark-circle',
+                    'title' => 'Help where you need it',
+                    'description' => 'My Locations, Notification Channels, the new channel steps and My Alerts have a Help button. It opens the matching page beside your work, so you don\'t lose what you\'ve typed.',
+                ],
+                [
+                    'icon' => 'heroicon-o-photo',
+                    'title' => 'Screenshots',
+                    'description' => 'Four of the pages show the screens they describe. Select a picture to open it full size.',
+                ],
+                [
+                    'icon' => 'heroicon-o-arrow-up-circle',
+                    'title' => 'Upgrading',
+                    'description' => 'No database migration, new settings or app build are needed. The pages are in English and describe the web dashboard.',
+                ],
+            ],
+        ],
         '0.0.37' => [
             'title' => 'Better address lookup',
             'features' => [
