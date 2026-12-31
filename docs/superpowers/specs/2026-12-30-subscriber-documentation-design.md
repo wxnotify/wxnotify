@@ -12,10 +12,13 @@ A new subscriber should get from sign-up to a working alert without asking anyon
 - A help button on the screens where subscribers get stuck, opening the matching page in a slide-over without leaving the screen.
 - Each page is written once and used in both places.
 
+## Screenshots (added after approval, on request)
+
+Stored in `public/images/kb/`, taken from a throwaway database with made-up data. Each opens full size in a new tab. They are served as plain files because a missing Vite manifest entry would throw on every screen with a help button. Retake them when those screens change.
+
 ## Not in this version
 
 - A new-subscriber checklist (may follow if people still stall).
-- Screenshots.
 - Pages for server owners (the deploy guide covers them), the phone app, or other screens (Schedules, Alert Templates, Traccar, Place Files, Live Weather).
 - Anti-goal: a full manual that nobody reads.
 

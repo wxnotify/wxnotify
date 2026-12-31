@@ -85,3 +85,26 @@ it('still loads a screen with help when the app locale is not English', function
         ->assertOk()
         ->assertSee('kb.adding-a-place', false);
 });
+
+it('has a file for every screenshot the pages show', function () {
+    $shown = [];
+
+    foreach (glob(resource_path('kb/en/*.md')) as $file) {
+        preg_match_all('#!\[[^\]]+\]\((/images/kb/[a-z-]+\.png)\)#', file_get_contents($file), $images);
+        $shown = [...$shown, ...$images[1]];
+    }
+
+    expect($shown)->not->toBeEmpty();
+
+    foreach ($shown as $image) {
+        expect(public_path($image))->toBeFile();
+    }
+});
+
+it('shows screenshots on the documentation site and in the slide-over', function (string $path) {
+    $this->actingAs(User::factory()->create())
+        ->get($path)
+        ->assertOk()
+        ->assertSee('href="/images/kb/place-form.png" target="_blank"', false)
+        ->assertSee('src="/images/kb/place-form.png"', false);
+})->with(['/kb/adding-a-place', '/dashboard/locations']);

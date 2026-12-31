@@ -9,6 +9,8 @@ Add a place and a channel first. Then open **My Alerts** and choose **New Alert*
 3. **Notify me on.** Pick one or more **Channels**.
 4. **Finishing touches.** You can name the alert. Depending on the category and your account, you can also pick a **Schedule** and a **Message length**. Then press **Create**.
 
+![The Category step, with the kinds of alert to choose from](/images/kb/alert-category.png)
+
 ## How a product matches
 
 These are the choices for Weather Alerts. Not every choice is offered for every product.
@@ -22,6 +24,8 @@ These are the choices for Weather Alerts. Not every choice is offered for every 
 Each product starts on a suggested choice. Tornado and Severe Thunderstorm Warnings usually start on **By product polygon**, which means fewer messages. **By my location** tells you about more, including storms that may pass you by.
 
 Other categories can offer other choices, such as **By risk area at my location** for outlooks.
+
+![Weather Alerts products, each with its switch, matching choice and places](/images/kb/alert-products.png)
 
 ## Schedules can silence warnings
 

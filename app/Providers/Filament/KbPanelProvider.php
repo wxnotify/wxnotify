@@ -2,6 +2,7 @@
 
 namespace App\Providers\Filament;
 
+use App\Support\Documentation\PublicImageRenderer;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -16,6 +17,8 @@ use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
+use League\CommonMark\Environment\EnvironmentBuilderInterface;
+use League\CommonMark\Extension\CommonMark\Node\Inline\Image;
 
 class KbPanelProvider extends PanelProvider
 {
@@ -34,7 +37,10 @@ class KbPanelProvider extends PanelProvider
             ->discoverWidgets(in: app_path('Filament/Kb/Widgets'), for: 'App\Filament\Kb\Widgets')
             ->widgets([])
             ->plugins([
-                KnowledgeBasePlugin::make('resources/kb'),
+                KnowledgeBasePlugin::make('resources/kb')
+                    ->configureCommonMarkEnvironmentUsing(
+                        fn (EnvironmentBuilderInterface $environment) => $environment->addRenderer(Image::class, new PublicImageRenderer, 10),
+                    ),
             ])
             ->middleware([
                 EncryptCookies::class,

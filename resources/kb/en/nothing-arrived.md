@@ -16,6 +16,8 @@ Then work down this list.
 8. **Did a schedule stop it?** A **Quiet** schedule stops messages during its hours, and an **Active** one outside its hours. They are not sent later. Tornado Warnings come through only if that box is ticked on the schedule.
 9. **Was it already in effect when you made the alert?** An alert only reacts to what is issued after you create it.
 
+![The channel list, showing the Verified column and the Send Test, Verify and Resend code buttons](/images/kb/channel-list.png)
+
 ## Phone app
 
 Sign in to the app on that phone again, and allow notifications for it.

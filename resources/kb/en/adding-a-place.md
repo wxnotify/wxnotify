@@ -13,6 +13,8 @@ Open **My Locations** and choose **New location**.
 7. Check **Timezone**. Alert schedules for this place use it.
 8. Press **Create**.
 
+![The address search box with its Search button, and the map with a marker](/images/kb/place-form.png)
+
 ## Search does not find your address
 
 Try a fuller address, with the town and state. You can also move the marker to the right spot yourself and type the address.

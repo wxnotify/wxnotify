@@ -16,7 +16,7 @@
 - Plain language, numbered steps, one screen or two per page. Screen labels copied exactly from the source.
 - True on every install: no plan names, limits or prices; no promise of a channel type the owner may not have enabled.
 - No personal data in examples (the repo is public).
-- No screenshots.
+- Screenshots were added afterwards, on request: `public/images/kb/`.
 - Read `.ai/rules/index.md` and matching rules before editing (`providers-filament.md`, `filament.md`, `feature.md`); load the `filament-development` and `testing-best-practices` skills.
 - `vendor/bin/pint --dirty --format agent` before each commit. Tests and Pint run in the `wxnotify-nextgen-front-end-1` container with `DB_HOST=pgsql`.
 - Work on branch `subscriber-docs`. No push or merge without the owner's say.
