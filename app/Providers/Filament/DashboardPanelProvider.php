@@ -176,7 +176,8 @@ class DashboardPanelProvider extends PanelProvider
                 KnowledgeBaseCompanionPlugin::make()
                     ->knowledgeBasePanelId('kb')
                     ->modalPreviews()
-                    ->slideOverPreviews(),
+                    ->slideOverPreviews()
+                    ->disableOpenDocumentationButton(),
                 FilamentBackgroundsPlugin::make()
                     ->imageProvider(
                         MyImages::make()

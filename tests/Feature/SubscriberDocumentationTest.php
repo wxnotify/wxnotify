@@ -53,18 +53,21 @@ it('names no plan or price', function () {
     }
 });
 
-it('offers the matching page on a screen', function (string $path, string $page) {
+it('offers the matching page on a screen, with nothing in it that leads away', function (string $path, string $page, string $sentence) {
     $this->actingAs(User::factory()->create())
         ->get($path)
         ->assertOk()
-        ->assertSee("kb.{$page}", false);
+        ->assertSee("kb.{$page}", false)
+        ->assertSee($sentence)
+        ->assertDontSee('Open documentation')
+        ->assertDontSee('href="/kb/', false);
 })->with([
-    'places' => ['/dashboard/locations', 'adding-a-place'],
-    'new place' => ['/dashboard/locations/create', 'adding-a-place'],
-    'channels' => ['/dashboard/notification-channels', 'adding-a-channel'],
-    'new channel' => ['/dashboard/connect-channel', 'adding-a-channel'],
-    'alerts' => ['/dashboard/alert-rules', 'creating-an-alert'],
-    'new alert' => ['/dashboard/alert-rules/create', 'creating-an-alert'],
+    'places' => ['/dashboard/locations', 'adding-a-place', 'Nothing is searched while you type.'],
+    'new place' => ['/dashboard/locations/create', 'adding-a-place', 'Nothing is searched while you type.'],
+    'channels' => ['/dashboard/notification-channels', 'adding-a-channel', 'Codes expire after 15 minutes.'],
+    'new channel' => ['/dashboard/connect-channel', 'adding-a-channel', 'Codes expire after 15 minutes.'],
+    'alerts' => ['/dashboard/alert-rules', 'creating-an-alert', 'How a product matches'],
+    'new alert' => ['/dashboard/alert-rules/create', 'creating-an-alert', 'How a product matches'],
 ]);
 
 it('offers no help page on other screens', function () {

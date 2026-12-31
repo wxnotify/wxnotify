@@ -11,7 +11,7 @@ WxNotify sends you a message when weather that matters to you is on the way. Thr
 Set them up in this order:
 
 1. [Add a place](/kb/adding-a-place).
-2. [Add a channel](/kb/adding-a-channel) and confirm it with the code we send.
+2. [Add a channel](/kb/adding-a-channel) and confirm it with the code we send. If you use the WxNotify phone app, your phone is added for you when you sign in there and allow notifications.
 3. [Create an alert](/kb/creating-an-alert).
 
 If a message you expected did not come, see [Nothing arrived?](/kb/nothing-arrived)
