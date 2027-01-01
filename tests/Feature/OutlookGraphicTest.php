@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\Admin\FactoryReset\WipePipelineData;
 use App\Enums\OutlookGraphicStatus;
 use App\Jobs\ProcessIngestedProduct;
 use App\Models\IngestedProduct;
@@ -154,4 +155,14 @@ it('stays waiting when the file cannot be written', function () {
     ogCheck();
 
     expect($bulletin->outlookGraphic->refresh()->status)->toBe(OutlookGraphicStatus::Waiting);
+});
+
+it('removes the stored graphics when a factory reset wipes the pipeline', function () {
+    ogBulletin();
+    ogSpc();
+    ogCheck();
+
+    app(WipePipelineData::class)();
+
+    expect(OutlookGraphic::count())->toBe(0)->and(OutlookMapDisk::disk()->allFiles('outlook-graphics'))->toBe([]);
 });
