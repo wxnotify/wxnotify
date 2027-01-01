@@ -2,6 +2,7 @@
 
 namespace App\Actions\Admin\FactoryReset;
 
+use App\Support\OutlookMapDisk;
 use Illuminate\Support\Facades\DB;
 
 class WipePipelineData
@@ -19,7 +20,9 @@ class WipePipelineData
             'delivery_logs' => DB::table('delivery_logs')->count(),
         ];
 
-        DB::statement('TRUNCATE TABLE ingested_products, ingested_product_segments, delivery_log_segment, active_wwas, active_wwa_areas, delivery_logs RESTART IDENTITY');
+        DB::statement('TRUNCATE TABLE ingested_products, ingested_product_segments, delivery_log_segment, active_wwas, active_wwa_areas, delivery_logs, outlook_graphics, outlook_graphic_holds RESTART IDENTITY');
+
+        OutlookMapDisk::disk()->deleteDirectory('outlook-graphics');
 
         return $counts;
     }

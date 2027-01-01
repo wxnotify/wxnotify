@@ -72,7 +72,7 @@ final class ProductMatching
      * pass $firstLocationId to skip the lookup when building many rows. The row
      * has no subject of its own (an empty `custom_subject_template`).
      *
-     * @return array{product_id: int, enabled: bool, matching_mode: string, location_ids: list<int>, wfo: ?string, county_zone_codes: list<string>, custom_subject_template: string}
+     * @return array{product_id: int, enabled: bool, matching_mode: string, location_ids: list<int>, wfo: ?string, county_zone_codes: list<string>, custom_subject_template: string, wait_for_graphic?: bool}
      */
     public static function defaultRow(User $user, AlertCategory $category, Product $product, ?int $firstLocationId = null): array
     {
@@ -96,6 +96,7 @@ final class ProductMatching
             'wfo' => null,
             'county_zone_codes' => [],
             'custom_subject_template' => '',
+            ...(OutlookGraphicKey::for($product) === null ? [] : ['wait_for_graphic' => false]),
         ];
     }
 

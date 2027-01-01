@@ -229,7 +229,7 @@ class DeliverWeatherAlert implements ShouldBeUnique, ShouldQueue
     }
 
     /**
-     * The same check as MatchWeatherAlertRules::dispatchOrSuppress(): any row for this rule, channel and
+     * The same check as SendWeatherAlert: any row for this rule, channel and
      * product, whatever its status, means this delivery was already handled.
      */
     private function alreadyLogged(): bool

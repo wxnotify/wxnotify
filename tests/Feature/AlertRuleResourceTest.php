@@ -1117,9 +1117,9 @@ test('choosing SPC & WPC defaults a risk-level product to risk area, a polygon p
     $component = livewire(CreateAlertRule::class)->fillForm(['category' => 'spc_wpc']);
 
     $component->assertFormSet([
-        'product_settings.convective_outlooks.'.alertWizardRowIndex($component, $outlook) => alertWizardRow($outlook, 'risk_area', ['enabled' => false, 'location_ids' => [$this->location->id]]),
+        'product_settings.convective_outlooks.'.alertWizardRowIndex($component, $outlook) => alertWizardRow($outlook, 'risk_area', ['enabled' => false, 'wait_for_graphic' => false, 'location_ids' => [$this->location->id]]),
         "product_settings.{$mesoscale->category->value}.".alertWizardRowIndex($component, $mesoscale) => alertWizardRow($mesoscale, 'polygon', ['enabled' => false, 'location_ids' => [$this->location->id]]),
-        'product_settings.convective_outlooks.'.alertWizardRowIndex($component, $day2) => alertWizardRow($day2, 'nationwide', ['enabled' => false]),
+        'product_settings.convective_outlooks.'.alertWizardRowIndex($component, $day2) => alertWizardRow($day2, 'nationwide', ['enabled' => false, 'wait_for_graphic' => false]),
     ]);
 
     expect(collect($component->get('data.product_settings'))->flatten(1)->pluck('product_id')->sort()->values()->all())

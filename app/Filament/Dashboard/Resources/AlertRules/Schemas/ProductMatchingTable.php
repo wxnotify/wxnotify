@@ -13,6 +13,7 @@ use App\Models\AlertRule;
 use App\Models\Location;
 use App\Models\Product;
 use App\Models\User;
+use App\Support\OutlookGraphicKey;
 use App\Support\ProductMatching;
 use App\Support\SubjectPlaceholders;
 use Closure;
@@ -151,7 +152,7 @@ class ProductMatchingTable extends Field
             ->orderBy('sort_order')
             ->orderBy('id')
             // The example itself is up to several KB a product: only whether there is one is read here.
-            ->select(['id', 'name', 'description', 'category', 'family', 'has_polygon', 'has_vtec', 'has_ugc', 'risk_level_options'])
+            ->select(['id', 'code', 'name', 'description', 'category', 'family', 'has_polygon', 'has_vtec', 'has_ugc', 'risk_level_options'])
             ->selectRaw("(example IS NOT NULL AND btrim(example, E' \\t\\r\\n') <> '') AS has_example")
             ->get();
     }
@@ -164,7 +165,7 @@ class ProductMatchingTable extends Field
      * its stored settings (an old-style rule's products read the rule's own); anything else starts
      * switched off at its default.
      *
-     * @return array<string, list<array{product_id: int, enabled: bool, matching_mode: string, location_ids: list<int>, wfo: ?string, county_zone_codes: list<string>, custom_subject_template: string}>>
+     * @return array<string, list<array{product_id: int, enabled: bool, matching_mode: string, location_ids: list<int>, wfo: ?string, county_zone_codes: list<string>, custom_subject_template: string, wait_for_graphic?: bool}>>
      */
     public static function formState(User $user, AlertCategory $alertCategory, ?AlertRule $rule = null, mixed $currentState = null): array
     {
@@ -187,16 +188,17 @@ class ProductMatchingTable extends Field
     /**
      * A watched product's row: its stored settings and its own stored subject ('' for none).
      *
-     * @return array{product_id: int, enabled: bool, matching_mode: string, location_ids: list<int>, wfo: ?string, county_zone_codes: list<string>, custom_subject_template: string}
+     * @return array{product_id: int, enabled: bool, matching_mode: string, location_ids: list<int>, wfo: ?string, county_zone_codes: list<string>, custom_subject_template: string, wait_for_graphic?: bool}
      */
     private static function storedRow(User $user, AlertCategory $alertCategory, Product $product, AlertRule $rule, ?int $firstLocationId): array
     {
         $settings = $rule->settingsFor($product->id);
         $default = ProductMatching::defaultRow($user, $alertCategory, $product, $firstLocationId);
         $subject = (string) $rule->products->firstWhere('id', $product->id)?->pivot->custom_subject_template;
+        $waits = OutlookGraphicKey::for($product) === null ? [] : ['wait_for_graphic' => $rule->waitsForGraphic($product->id)];
 
         if ($settings?->mode === null) {
-            return [...$default, 'enabled' => true, 'custom_subject_template' => $subject];
+            return [...$default, 'enabled' => true, 'custom_subject_template' => $subject, ...$waits];
         }
 
         return [
@@ -207,6 +209,7 @@ class ProductMatchingTable extends Field
             'wfo' => $settings->wfo,
             'county_zone_codes' => $settings->countyZoneCodes,
             'custom_subject_template' => $subject,
+            ...$waits,
         ];
     }
 
@@ -248,6 +251,7 @@ class ProductMatchingTable extends Field
                 'wfo' => self::officeCode($row['wfo'] ?? null),
                 'county_zone_codes' => self::codes($row['county_zone_codes'] ?? []),
                 ...(self::ownerMaySetSubjects($owner) ? ['custom_subject_template' => self::subject($row['custom_subject_template'] ?? null)] : []),
+                ...(array_key_exists('wait_for_graphic', $row) ? ['wait_for_graphic' => (bool) $row['wait_for_graphic']] : []),
                 ...($alertCategory === AlertCategory::SpcWpc ? ['risk_levels' => self::levels($data['risk_levels'][$category] ?? [])] : []),
             ])
             ->all())

@@ -4,6 +4,7 @@ namespace App\Http\Resources\Api\V1;
 
 use App\Actions\Products\BuildReadingText;
 use App\Actions\Products\GetProductDetails;
+use App\Actions\Products\GetProductGraphic;
 use App\Models\DeliveryLog;
 use App\Models\IngestedProduct;
 use Illuminate\Http\Request;
@@ -35,6 +36,7 @@ class ProductResource extends JsonResource
             ...app(BuildReadingText::class)($product),
             'is_test' => (bool) $product->is_test,
             'view_url' => $product->viewUrl(),
+            'graphic' => app(GetProductGraphic::class)($product),
             'details' => collect(app(GetProductDetails::class)($product))
                 ->map(fn (string $value, string $label): array => ['label' => $label, 'value' => $value])
                 ->values()

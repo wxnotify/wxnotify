@@ -6,6 +6,7 @@ use App\Enums\AlertCategory;
 use App\Models\AlertRule;
 use App\Models\Product;
 use App\Support\AlertRuleFormUnits;
+use App\Support\OutlookGraphicKey;
 use App\Support\ProductMatchSettings;
 use App\Support\Units;
 use Illuminate\Http\Request;
@@ -45,6 +46,7 @@ class AlertRuleResource extends JsonResource
             'matching_mode' => $matching['matching_mode'],
             'product_ids' => $rule->products->pluck('id')->values()->all(),
             'product_settings' => $productSettings,
+            'graphic_wait_product_ids' => $rule->products->pluck('id')->filter(fn (int $id): bool => $rule->waitsForGraphic($id))->values()->all(),
             'location_ids' => $matching['location_ids'],
             'location_id' => $rule->location_id,
             'wfo' => $matching['wfo'],
@@ -71,7 +73,7 @@ class AlertRuleResource extends JsonResource
      * Every watched product's matching settings (AlertRule::settingsFor()), in the order the rule lists its products,
      * with an SPC & WPC product's own risk levels.
      *
-     * @return list<array{product_id: int, matching_mode: ?string, location_ids: list<int>, wfo: ?string, county_zone_codes: list<string>, custom_subject_template: ?string, risk_levels?: list<string>}>
+     * @return list<array{product_id: int, matching_mode: ?string, location_ids: list<int>, wfo: ?string, county_zone_codes: list<string>, custom_subject_template: ?string, wait_for_graphic?: bool, risk_levels?: list<string>}>
      */
     private function productSettings(AlertRule $rule): array
     {
@@ -79,6 +81,7 @@ class AlertRuleResource extends JsonResource
             ->map(fn (Product $product): array => [
                 ...$this->entry($product->id, $rule->settingsFor($product->id)),
                 'custom_subject_template' => $rule->customSubjectFor($product->id),
+                ...(OutlookGraphicKey::for($product) === null ? [] : ['wait_for_graphic' => $rule->waitsForGraphic($product->id)]),
                 ...($rule->category === AlertCategory::SpcWpc ? ['risk_levels' => $rule->riskLevelsFor($product->id)] : []),
             ])
             ->values()

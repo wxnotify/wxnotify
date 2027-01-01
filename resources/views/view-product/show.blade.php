@@ -63,6 +63,14 @@
         </div>
     </details>
 
+    @if ($graphic !== null)
+        @if ($graphic['url'] !== null)
+            <img src="{{ $graphic['url'] }}" alt="SPC outlook graphic" class="mt-6 h-auto w-full rounded-xl" />
+        @else
+            <p class="mt-6 text-sm text-gray-500 dark:text-gray-400">SPC has not posted the graphic for this outlook yet. Reload the page in a few minutes.</p>
+        @endif
+    @endif
+
     <x-filament::section heading="Product text" class="mt-6">
         <pre class="product-text-reading overflow-x-auto font-mono text-xs leading-relaxed whitespace-pre-wrap text-gray-950 dark:text-white">{{ $reading['reading_text'] }}</pre>
     </x-filament::section>

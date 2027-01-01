@@ -2,6 +2,7 @@
 
 namespace App\Actions\Weather;
 
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Pool;
 use Illuminate\Http\Client\Response;
@@ -99,6 +100,25 @@ class GetSpcOutlookGraphic
         return $results;
     }
 
+    /**
+     * The graphic as SPC serves it now, with when SPC last changed it; never cached. Null when unknown, failed,
+     * or served without a time.
+     *
+     * @return array{bytes: string, mime: string, modified_at: CarbonImmutable}|null
+     */
+    public function fresh(string $key): ?array
+    {
+        if (! isset(self::URLS[$key])) {
+            return null;
+        }
+
+        $image = $this->fetch([$key])[$key];
+
+        return $image === null || $image['modified_at'] === null
+            ? null
+            : [...$this->decode($image), 'modified_at' => CarbonImmutable::parse($image['modified_at'])];
+    }
+
     private function cacheKey(string $key): string
     {
         return "spc-outlook-graphic:{$key}";
@@ -117,7 +137,7 @@ class GetSpcOutlookGraphic
 
     /**
      * @param  list<string>  $keys
-     * @return array<string, array{base64: string, mime: string}|null>
+     * @return array<string, array{base64: string, mime: string, modified_at: ?string}|null>
      */
     private function fetch(array $keys): array
     {
@@ -151,7 +171,7 @@ class GetSpcOutlookGraphic
     }
 
     /**
-     * @return array{base64: string, mime: string}|null
+     * @return array{base64: string, mime: string, modified_at: ?string}|null
      */
     private function accept(mixed $response): ?array
     {
@@ -186,7 +206,9 @@ class GetSpcOutlookGraphic
 
         foreach (self::MAGIC[$mime] as $signature) {
             if (str_starts_with($bytes, $signature)) {
-                return ['base64' => base64_encode($bytes), 'mime' => $mime];
+                $modified = strtotime((string) $response->header('Last-Modified'));
+
+                return ['base64' => base64_encode($bytes), 'mime' => $mime, 'modified_at' => $modified === false ? null : gmdate('Y-m-d\TH:i:s\Z', $modified)];
             }
         }
 

@@ -13,6 +13,7 @@ use App\Models\AlertSchedule;
 use App\Models\Product;
 use App\Models\User;
 use App\Support\AlertRuleFormUnits;
+use App\Support\OutlookGraphicKey;
 use App\Support\PushSounds;
 use App\Support\SpcWpcRiskLevels;
 use App\Support\Units;
@@ -188,12 +189,16 @@ class SaveAlertRule
 
                 $storedSubjects = DB::table('alert_rule_product')->where('alert_rule_id', $rule->id)->pluck('custom_subject_template', 'product_id');
 
+                $storedWaits = DB::table('alert_rule_product')->where('alert_rule_id', $rule->id)->pluck('wait_for_graphic', 'product_id');
+                $waits = $this->graphicWaits($data, $settings, $storedWaits->all());
+
                 $rule->products()->sync(collect($settings)->mapWithKeys(fn (array $entry): array => [$entry['product_id'] => [
                     'matching_mode' => $entry['matching_mode'],
                     'wfo' => $entry['wfo'],
                     'county_zone_codes' => $entry['county_zone_codes'],
                     'risk_levels' => isset($riskLevels[$entry['product_id']]) ? json_encode($riskLevels[$entry['product_id']]) : null,
                     'custom_subject_template' => array_key_exists('custom_subject_template', $entry) ? $entry['custom_subject_template'] : ($storedSubjects[$entry['product_id']] ?? null),
+                    'wait_for_graphic' => $waits[$entry['product_id']] ?? false,
                 ]])->all());
 
                 // Only the rule owner's own locations, whatever the caller validated.
@@ -217,6 +222,31 @@ class SaveAlertRule
     }
 
     /**
+     * Whether each watched product waits for its outlook graphic: the entry's own `wait_for_graphic`, else
+     * the flat `graphic_wait_product_ids`, else what is stored (older clients send neither). Always false
+     * for a product without a graphic.
+     *
+     * @param  array<string, mixed>  $data
+     * @param  list<array{product_id: int, wait_for_graphic?: bool}>  $settings
+     * @param  array<int, mixed>  $stored
+     * @return array<int, bool>
+     */
+    private function graphicWaits(array $data, array $settings, array $stored): array
+    {
+        $flat = array_key_exists('graphic_wait_product_ids', $data)
+            ? array_map(intval(...), (array) ($data['graphic_wait_product_ids'] ?? []))
+            : null;
+        $products = Product::query()->whereKey(array_column($settings, 'product_id'))->get(['id', 'code'])->keyBy('id');
+
+        return collect($settings)->mapWithKeys(fn (array $entry): array => [
+            $entry['product_id'] => OutlookGraphicKey::for($products->get($entry['product_id'])) !== null
+                && ($entry['wait_for_graphic'] ?? ($flat === null
+                    ? (bool) ($stored[$entry['product_id']] ?? false)
+                    : in_array($entry['product_id'], $flat, true))),
+        ])->all();
+    }
+
+    /**
      * The given location ids that belong to the rule's owner, de-duplicated, in the given order.
      *
      * @param  iterable<mixed>  $ids
@@ -237,7 +267,7 @@ class SaveAlertRule
      * `product_ids` with one shared mode; null when the input carries neither (the keep path).
      *
      * @param  array<string, mixed>  $data
-     * @return list<array{product_id: int, matching_mode: ?string, location_ids: list<int>, wfo: ?string, county_zone_codes: ?string, risk_levels: ?list<string>, custom_subject_template?: ?string}>|null
+     * @return list<array{product_id: int, matching_mode: ?string, location_ids: list<int>, wfo: ?string, county_zone_codes: ?string, risk_levels: ?list<string>, custom_subject_template?: ?string, wait_for_graphic?: bool}>|null
      */
     public function productSettings(array $data): ?array
     {
@@ -265,7 +295,7 @@ class SaveAlertRule
 
     /**
      * @param  array<string, mixed>  $entry
-     * @return array{product_id: int, matching_mode: ?string, location_ids: list<int>, wfo: ?string, county_zone_codes: ?string, risk_levels: ?list<string>, custom_subject_template?: ?string}
+     * @return array{product_id: int, matching_mode: ?string, location_ids: list<int>, wfo: ?string, county_zone_codes: ?string, risk_levels: ?list<string>, custom_subject_template?: ?string, wait_for_graphic?: bool}
      */
     private static function normaliseEntry(array $entry): array
     {
@@ -277,8 +307,11 @@ class SaveAlertRule
             ? ['custom_subject_template' => filled($entry['custom_subject_template']) ? trim((string) $entry['custom_subject_template']) : null]
             : [];
 
+        $wait = isset($entry['wait_for_graphic']) ? ['wait_for_graphic' => (bool) $entry['wait_for_graphic']] : [];
+
         return [
             ...$subject,
+            ...$wait,
             'product_id' => (int) $entry['product_id'],
             'matching_mode' => $mode?->value,
             'location_ids' => $usesLocations

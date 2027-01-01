@@ -6,6 +6,7 @@ use App\Actions\Pipeline\BackfillOutlookRiskAreas;
 use App\Actions\Pipeline\BuildBulletinSegments;
 use App\Actions\Pipeline\SyncActiveWwa;
 use App\Actions\Weather\MatchWeatherAlertRules;
+use App\Actions\Weather\RecordWantedOutlookGraphic;
 use App\Events\ProductIngested;
 use App\Models\IngestedProduct;
 use Illuminate\Bus\Queueable;
@@ -88,6 +89,8 @@ class ProcessIngestedProduct implements ShouldQueue
             return;
         }
 
+        $this->recordWantedGraphic($product);
+
         if ($product->awipsid === 'swody1') {
             $this->mergeWaitingOutline($product);
         }
@@ -107,6 +110,22 @@ class ProcessIngestedProduct implements ShouldQueue
             app(BackfillOutlookRiskAreas::class)->mergeWaitingOutline($product);
         } catch (Throwable $e) {
             logger()->error('ProcessIngestedProduct: failed to merge a waiting areal outline into an outlook', [
+                'ingested_product_id' => $product->id,
+                'exception' => $e::class,
+            ]);
+        }
+    }
+
+    /**
+     * Recorded before matching, so an alert that waits for the graphic finds it. A failure is logged, never
+     * thrown: the outlook is still matched, and its alerts simply do not wait.
+     */
+    private function recordWantedGraphic(IngestedProduct $product): void
+    {
+        try {
+            app(RecordWantedOutlookGraphic::class)($product);
+        } catch (Throwable $e) {
+            logger()->error('ProcessIngestedProduct: failed to record an outlook graphic', [
                 'ingested_product_id' => $product->id,
                 'exception' => $e::class,
             ]);

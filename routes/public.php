@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\ProductGraphicController;
 use App\Http\Controllers\ViewProductController;
 use Illuminate\Support\Facades\Route;
 
@@ -9,4 +10,7 @@ Route::group(array_filter(['domain' => config('wxnotify.product_domain')]), func
     Route::get('/view-product/{slug}', ViewProductController::class)
         ->where('slug', '[a-z0-9-]+')
         ->name('view-product.show');
+    Route::get('/view-product/{slug}/graphic', ProductGraphicController::class)
+        ->where('slug', '[a-z0-9-]+')
+        ->name('view-product.graphic');
 });

@@ -6,7 +6,7 @@
  */
 return [
 
-    'current' => '0.0.39',
+    'current' => '0.0.40',
 
     // The nullable JSON column on users, and the key in it, that records the last version seen.
     'user_column' => 'preferences',
@@ -19,6 +19,31 @@ return [
     // Keyed by version, one entry per release.
     'changelog' => [
 
+        '0.0.40' => [
+            'title' => 'Outlook graphics',
+            'features' => [
+                [
+                    'icon' => 'heroicon-o-photo',
+                    'title' => 'The graphic on the outlook page',
+                    'description' => 'Day 1, 2, 3 and 4-8 Convective Outlook pages now show SPC\'s graphic above the text. SPC usually posts it a few minutes after the text, so a new page may say it isn\'t posted yet. Outlooks received before this update show no graphic.',
+                ],
+                [
+                    'icon' => 'heroicon-o-clock',
+                    'title' => 'Wait for the outlook graphic',
+                    'description' => 'A new setting on each of those four products in your alerts. It holds the alert until the graphic is ready, for up to 20 minutes, then sends it anyway. It\'s off by default, and notifications and emails don\'t include the picture.',
+                ],
+                [
+                    'icon' => 'heroicon-o-device-phone-mobile',
+                    'title' => 'Mobile app',
+                    'description' => 'A newer app build adds the setting and shows the graphic on the product screen.',
+                ],
+                [
+                    'icon' => 'heroicon-o-arrow-up-circle',
+                    'title' => 'Upgrading (database migration)',
+                    'description' => 'Update as usual and run the migrations. No new settings. If you run more than one server, OUTLOOK_MAPS_DISK must be storage they all share, as for the outlook report maps.',
+                ],
+            ],
+        ],
         '0.0.39' => [
             'title' => 'Alerts say when an event has ended',
             'features' => [
