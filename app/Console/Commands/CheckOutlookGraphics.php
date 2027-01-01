@@ -18,6 +18,9 @@ class CheckOutlookGraphics extends Command
 
     public function handle(FindOutlookGraphic $find, ReleaseOutlookGraphicHolds $release): int
     {
+        // Overdue alerts go first: a slow SPC must not add to their wait.
+        $release();
+
         OutlookGraphic::with('ingestedProduct')->where('status', OutlookGraphicStatus::Waiting)->orderBy('id')->get()
             ->each(function (OutlookGraphic $wanted) use ($find): void {
                 try {
@@ -54,6 +57,12 @@ class CheckOutlookGraphics extends Command
             return;
         }
 
-        $wanted->update(['status' => OutlookGraphicStatus::Ready, 'path' => $path, 'mime' => $image['mime']]);
+        // A newer issuance may have ended this wait while SPC was answering.
+        $stored = OutlookGraphic::whereKey($wanted->id)->where('status', OutlookGraphicStatus::Waiting)
+            ->update(['status' => OutlookGraphicStatus::Ready, 'path' => $path, 'mime' => $image['mime']]);
+
+        if ($stored === 0) {
+            OutlookMapDisk::disk()->delete($path);
+        }
     }
 }

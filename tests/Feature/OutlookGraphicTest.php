@@ -35,11 +35,11 @@ function ogBulletin(string $code = 'SPC.OUTLOOK', string $awips = 'swody1', stri
 }
 
 /** SPC answering with a map for the given period and a picture last changed at the given time. */
-function ogSpc(string $valid = '202701012000', string $expire = '202701021200', ?string $modified = '2027-01-01 20:04:00', int $mapStatus = 200): void
+function ogSpc(string $valid = '202701012000', string $expire = '202701021200', ?string $modified = '2027-01-01 20:04:00', int $mapStatus = 200, string $issue = '202701012002'): void
 {
     Http::fake([
-        '*day8otlk*' => Http::response(['features' => [['properties' => ['VALID' => '202701081200', 'EXPIRE' => $expire]]]], $mapStatus),
-        '*.geojson' => Http::response(['features' => [['properties' => ['VALID' => $valid, 'EXPIRE' => $expire]]]], $mapStatus),
+        '*day8otlk*' => Http::response(['features' => [['properties' => ['VALID' => '202701081200', 'EXPIRE' => $expire, 'ISSUE' => $issue]]]], $mapStatus),
+        '*.geojson' => Http::response(['features' => [['properties' => ['VALID' => $valid, 'EXPIRE' => $expire, 'ISSUE' => $issue]]]], $mapStatus),
         '*' => Http::response(OG_PNG, 200, array_filter([
             'Content-Type' => 'image/png',
             'Last-Modified' => $modified === null ? null : Carbon::parse($modified, 'UTC')->format('D, d M Y H:i:s').' GMT',
@@ -119,7 +119,7 @@ it('matches the days 4-8 period from day 4 to day 8', function () {
 it('gives up on an older issuance when a newer one arrives', function () {
     $older = ogBulletin('DY2', 'swody2', '010700', '021200Z - 031200Z');
     $newer = ogBulletin('DY2', 'swody2', '011730', '021200Z - 031200Z');
-    ogSpc('202701021200', '202701031200', '2027-01-01 17:35:00');
+    ogSpc('202701021200', '202701031200', '2027-01-01 17:35:00', issue: '202701011730');
 
     ogCheck();
 
@@ -165,4 +165,50 @@ it('removes the stored graphics when a factory reset wipes the pipeline', functi
     app(WipePipelineData::class)();
 
     expect(OutlookGraphic::count())->toBe(0)->and(OutlookMapDisk::disk()->allFiles('outlook-graphics'))->toBe([]);
+});
+
+it('refuses the picture of the issuance it corrects', function () {
+    $text = "ACUS01 KWNS 012009\nSWODY1\nSPC AC 012007\nValid 012000Z - 021200Z\n...CORRECTED...\n";
+    $bulletin = ogBulletin(issued: '012007', attributes: ['text' => $text]);
+    ogSpc(modified: '2027-01-01 20:04:00');
+
+    ogCheck();
+
+    expect($bulletin->outlookGraphic->refresh()->status)->toBe(OutlookGraphicStatus::Waiting);
+});
+
+it('takes the issue time from the text, not a later header time', function () {
+    $text = "ACUS01 KWNS 012005\nSWODY1\nSPC AC 012000\nValid 012000Z - 021200Z\n";
+    $bulletin = ogBulletin(issued: '012005', attributes: ['text' => $text]);
+    ogSpc(modified: '2027-01-01 20:04:00');
+
+    ogCheck();
+
+    expect($bulletin->outlookGraphic->refresh()->status)->toBe(OutlookGraphicStatus::Ready);
+});
+
+it('refuses a Day 2 picture while the map data is from another issuance', function () {
+    $bulletin = ogBulletin('DY2', 'swody2', '011737', '021200Z - 031200Z');
+    ogSpc('202701021200', '202701031200', '2027-01-01 17:38:00', issue: '202701011730');
+
+    ogCheck();
+
+    expect($bulletin->outlookGraphic->refresh()->status)->toBe(OutlookGraphicStatus::Waiting);
+});
+
+it('leaves an outlook given up on while its picture was being fetched', function () {
+    $bulletin = ogBulletin();
+    Http::fake([
+        '*.geojson' => Http::response(['features' => []]),
+        '*' => function () use ($bulletin) {
+            $bulletin->outlookGraphic()->update(['status' => OutlookGraphicStatus::GaveUp]);
+
+            return Http::response(OG_PNG, 200, ['Content-Type' => 'image/png', 'Last-Modified' => 'Fri, 01 Jan 2027 20:04:00 GMT']);
+        },
+    ]);
+
+    ogCheck();
+
+    expect($bulletin->outlookGraphic->refresh()->status)->toBe(OutlookGraphicStatus::GaveUp)
+        ->and(OutlookMapDisk::disk()->allFiles('outlook-graphics'))->toBe([]);
 });

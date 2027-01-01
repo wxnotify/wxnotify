@@ -20,7 +20,7 @@ use Illuminate\Database\Eloquent\Collection;
  * one matchable event instead of two: PTSDY1's risk_level_polygons/
  * risk_levels get backfilled onto its SWODY1, which is then re-matched.
  * App\Jobs\DeliverWeatherAlert's unique lock and its own DeliveryLog guard
- * (with MatchWeatherAlertRules::dispatchOrSuppress()'s) are what stop that
+ * (with SendWeatherAlert's) are what stop that
  * rematch from re-delivering anything the first pass (Nationwide-mode
  * rules, right when SWODY1 itself arrived with no geometry yet) already sent.
  *

@@ -9,7 +9,9 @@ use Throwable;
 
 /**
  * SPC's graphic for one outlook text, or null while SPC's picture is not provably that text's: the map data's
- * valid period must be the text's `Valid` line, and the image must not be older than the issuance.
+ * valid period must be the text's `Valid` line, the image must not be older than the issuance, and the Day 2
+ * to 8 map data must carry the same issue time. A correction keeps the valid period, so the last two are what
+ * keep the withdrawn picture off the corrected text.
  */
 class FindOutlookGraphic
 {
@@ -20,9 +22,6 @@ class FindOutlookGraphic
         'day3' => ['day3otlk_cat', 'day3otlk_cat'],
         'day48' => ['day4otlk_prob', 'day8otlk_prob'],
     ];
-
-    /** SPC may post a picture a little before the text's header time. */
-    private const EARLY_MINUTES = 10;
 
     public function __construct(private GetSpcOutlookGraphic $graphic) {}
 
@@ -37,13 +36,21 @@ class FindOutlookGraphic
 
         [$startMap, $endMap] = self::MAPS[$wanted->key];
 
-        if (! $this->periodMatches($startMap, 'VALID', $valid[1]) || ! $this->periodMatches($endMap, 'EXPIRE', $valid[2])) {
-            return null;
+        // Day 1's map gives its valid time as its issue time, so only the later days can be checked by it.
+        $issued = $wanted->key === 'day1' ? [] : ['ISSUE' => $wanted->issued_at->utc()->format('dHi')];
+
+        $expected = [$startMap => ['VALID' => $valid[1], ...$issued]];
+        $expected[$endMap]['EXPIRE'] = $valid[2];
+
+        foreach ($expected as $map => $times) {
+            if (! $this->mapMatches($map, $times)) {
+                return null;
+            }
         }
 
         $image = $this->graphic->fresh($wanted->key);
 
-        if ($image === null || $image['modified_at']->lessThan($wanted->issued_at->copy()->subMinutes(self::EARLY_MINUTES))) {
+        if ($image === null || $image['modified_at']->lessThan($wanted->issued_at)) {
             return null;
         }
 
@@ -53,8 +60,10 @@ class FindOutlookGraphic
     /**
      * A map with no shapes carries no times, so there is nothing to compare; a map that cannot be read is no match.
      * The map's times are YYYYMMDDHHMM; the text's are DDHHMM.
+     *
+     * @param  array<string, string>  $expected  map property => DDHHMM
      */
-    private function periodMatches(string $map, string $property, string $expected): bool
+    private function mapMatches(string $map, array $expected): bool
     {
         try {
             $response = Http::withHeaders(['User-Agent' => sprintf('(%s, %s)', config('app.name'), config('app.url'))])
@@ -73,8 +82,18 @@ class FindOutlookGraphic
             return false;
         }
 
-        $time = data_get($features, "0.properties.{$property}");
+        if ($features === []) {
+            return true;
+        }
 
-        return $features === [] || (is_string($time) && substr($time, 6, 6) === $expected);
+        foreach ($expected as $property => $ddhhmm) {
+            $time = data_get($features, "0.properties.{$property}");
+
+            if (! is_string($time) || substr($time, 6, 6) !== $ddhhmm) {
+                return false;
+            }
+        }
+
+        return true;
     }
 }

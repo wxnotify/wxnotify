@@ -13,6 +13,7 @@ use App\Models\OutlookGraphic;
 use App\Models\OutlookGraphicHold;
 use App\Models\Product;
 use App\Models\User;
+use Illuminate\Http\Client\Factory;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
@@ -162,4 +163,22 @@ it('hands a deactivated rule to delivery, which logs it as skipped', function ()
     oghCheck();
 
     Queue::assertPushed(DeliverWeatherAlert::class, 1);
+});
+
+it('sends an overdue alert before waiting on SPC', function () {
+    oghRule();
+    $bulletin = oghArrives();
+    $bulletin->update(['text' => "Valid 012000Z - 021200Z\n"]);
+    $sentWhenAsked = null;
+    Http::swap(new Factory);
+    Http::fake(function () use (&$sentWhenAsked) {
+        $sentWhenAsked ??= Queue::pushed(DeliverWeatherAlert::class)->count();
+
+        return Http::response('', 500);
+    });
+
+    $this->travel(20)->minutes();
+    oghCheck();
+
+    expect($sentWhenAsked)->toBe(1);
 });

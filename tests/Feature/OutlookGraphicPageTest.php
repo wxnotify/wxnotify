@@ -62,7 +62,7 @@ it('shows neither graphic nor note on an older or ineligible outlook', function 
         ->assertDontSee('has not posted the graphic')
         ->assertHeader('Cache-Control', 'immutable, max-age=31536000, public');
 })->with([
-    'from before the feature' => [null, 60, []],
+    'from before the feature' => [null, 200, []],
     'given up on' => [OutlookGraphicStatus::GaveUp, 200, []],
     'the areal outline' => [null, 1, ['awipsid' => 'ptsdy1']],
 ]);
@@ -102,3 +102,11 @@ it('gives the app the graphic address and pending flag', function (?OutlookGraph
     'waiting' => [OutlookGraphicStatus::Waiting, fn (): array => ['url' => null, 'animated' => false, 'pending' => true]],
     'given up' => [OutlookGraphicStatus::GaveUp, fn () => null],
 ]);
+
+it('does not cache for good a page opened while the queue is behind', function () {
+    $bulletin = ogpBulletin(null, 30);
+
+    $this->get("/view-product/{$bulletin->view_slug}")->assertOk()
+        ->assertDontSee('has not posted the graphic')
+        ->assertHeader('Cache-Control', 'max-age=60, public');
+});

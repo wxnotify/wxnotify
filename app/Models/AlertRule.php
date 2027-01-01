@@ -211,10 +211,6 @@ class AlertRule extends Model
     }
 
     /**
-     * How this rule matches one of its products: the product's own settings, else (a pivot row with no
-     * mode, i.e. a rule not yet saved through the per-product table) the rule's own columns and locations.
-     */
-    /**
      * Whether this rule holds the product's alert until its outlook graphic is ready.
      */
     public function waitsForGraphic(int $productId): bool
@@ -222,6 +218,10 @@ class AlertRule extends Model
         return (bool) $this->products->firstWhere('id', $productId)?->pivot->wait_for_graphic;
     }
 
+    /**
+     * How this rule matches one of its products: the product's own settings, else (a pivot row with no
+     * mode, i.e. a rule not yet saved through the per-product table) the rule's own columns and locations.
+     */
     public function settingsFor(int $productId): ?ProductMatchSettings
     {
         $product = $this->products->firstWhere('id', $productId);

@@ -49,7 +49,7 @@ class ViewProductController extends Controller
             'description' => trim("{$title}".($office ? " issued by {$office}" : '').($issuedAt ? ' on '.$this->format($issuedAt) : '')).'.',
             'details' => $getProductDetails($product),
             'loginUrl' => rtrim((string) config('app.url'), '/').route('filament.dashboard.auth.login', absolute: false),
-        ])->header('Cache-Control', $graphic['pending'] ?? false ? self::PENDING_CACHE : self::FOUND_CACHE);
+        ])->header('Cache-Control', ($graphic['pending'] ?? false) || $getProductGraphic->mayStillArrive($product) ? self::PENDING_CACHE : self::FOUND_CACHE);
     }
 
     private function format(CarbonInterface $time): string

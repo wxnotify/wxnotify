@@ -4,6 +4,7 @@ namespace App\Actions\Products;
 
 use App\Enums\OutlookGraphicStatus;
 use App\Models\IngestedProduct;
+use App\Models\OutlookGraphic;
 use App\Support\OutlookGraphicKey;
 
 /**
@@ -14,6 +15,18 @@ class GetProductGraphic
 {
     /** How long a just-received outlook counts as pending before the queue has recorded its graphic. */
     private const UNRECORDED_MINUTES = 5;
+
+    /**
+     * Whether a graphic may still appear on a product that shows none yet, so its page must not be cached for
+     * good: a queue running behind records the graphic later than the page is first opened.
+     */
+    public function mayStillArrive(IngestedProduct $product): bool
+    {
+        return OutlookGraphicKey::forBulletin($product) !== null
+            && $product->outlookGraphic === null
+            && ! $product->is_test && $product->replay_of_id === null
+            && $product->received_at->greaterThan(now()->subMinutes(OutlookGraphic::CHECK_MINUTES));
+    }
 
     /**
      * @return array{url: ?string, animated: bool, pending: bool}|null
