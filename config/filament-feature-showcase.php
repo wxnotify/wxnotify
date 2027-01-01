@@ -6,7 +6,7 @@
  */
 return [
 
-    'current' => '0.0.38',
+    'current' => '0.0.39',
 
     // The nullable JSON column on users, and the key in it, that records the last version seen.
     'user_column' => 'preferences',
@@ -19,6 +19,31 @@ return [
     // Keyed by version, one entry per release.
     'changelog' => [
 
+        '0.0.39' => [
+            'title' => 'Alerts say when an event has ended',
+            'features' => [
+                [
+                    'icon' => 'heroicon-o-no-symbol',
+                    'title' => 'Cancellations, expirations and upgrades',
+                    'description' => 'When a watch, warning or advisory ends, the alert now says so, for example "Severe Thunderstorm Watch expiration". This applies to default subjects and to {product} in your own subjects.',
+                ],
+                [
+                    'icon' => 'heroicon-o-clock',
+                    'title' => '{until} skips ended events',
+                    'description' => 'A cancelled or expired event no longer shows an "until" time.',
+                ],
+                [
+                    'icon' => 'heroicon-o-exclamation-triangle',
+                    'title' => 'If you use webhooks',
+                    'description' => 'The alert.product value now includes the new word. An automation that matches the exact event name will no longer match ended events.',
+                ],
+                [
+                    'icon' => 'heroicon-o-arrow-up-circle',
+                    'title' => 'Upgrading',
+                    'description' => 'No database migration, new settings or app build are needed.',
+                ],
+            ],
+        ],
         '0.0.38' => [
             'title' => 'Help for new subscribers',
             'features' => [
