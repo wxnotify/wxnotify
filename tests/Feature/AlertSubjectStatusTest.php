@@ -161,3 +161,28 @@ it('leaves {until} out for an ended bulletin without segments', function () {
 
     expect(astUntilSubject($bulletin))->toBe('Tornado Warning');
 });
+
+/** An SVS that drops one county from a warning: its CAN and CON sections carry the same still-warned polygon. */
+function astIngestPartialCancellation(): void
+{
+    astIngest(file_get_contents(base_path('tests/Fixtures/reading-view/severe-weather-statement.txt')), 'kdvn', 'svsdvn');
+}
+
+it('does not call it cancelled for a place still inside the warning polygon', function () {
+    $rule = astRule('{product}', ['SV.W'], ['matching_mode' => 'polygon']);
+    $rule->locations()->attach(Location::factory()->for($rule->user)->create(['lat' => 41.45, 'lng' => -90.15]));
+
+    astIngestPartialCancellation();
+
+    $log = DeliveryLog::sole();
+    expect($log->subject)->toBe('Severe Thunderstorm Warning')
+        ->and($log->segments->pluck('vtec_action')->all())->toBe(['CON']);
+});
+
+it('still names the cancellation for a rule that covers the whole bulletin', function () {
+    astRule('{product}', ['SV.W']);
+
+    astIngestPartialCancellation();
+
+    expect(DeliveryLog::sole()->subject)->toBe('Severe Thunderstorm Warning cancellation + Severe Thunderstorm Warning');
+});
