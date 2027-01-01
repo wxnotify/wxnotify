@@ -14,6 +14,9 @@ namespace App\Support;
  */
 final class VtecEvent
 {
+    /** The actions that end an event, and the word an alert puts after its name. */
+    private const ENDINGS = ['CAN' => 'cancellation', 'EXP' => 'expiration', 'UPG' => 'upgrade'];
+
     private const PHENOMENA = [
         'AF' => 'Ashfall', 'AS' => 'Air Stagnation', 'BH' => 'Beach Hazards', 'BS' => 'Blowing Snow',
         'BW' => 'Brisk Wind', 'BZ' => 'Blizzard', 'CF' => 'Coastal Flood', 'CW' => 'Cold Weather',
@@ -41,6 +44,14 @@ final class VtecEvent
 
     /** The product families the dashboard colours and sorts by; only these four significances map to one. */
     private const FAMILIES = ['W' => 'warning', 'A' => 'watch', 'Y' => 'advisory', 'S' => 'statement'];
+
+    /**
+     * The word for how a VTEC action ended its event, or null when the event has not ended.
+     */
+    public static function endingWord(?string $action): ?string
+    {
+        return self::ENDINGS[$action ?? ''] ?? null;
+    }
 
     /**
      * "Rip Current Statement" for ('RP', 'S'); null when either code is not one the NWS defines.

@@ -181,7 +181,7 @@ class MatchWeatherAlertRules
     {
         $segments = $product->matchedSegments($segmentIds);
         $suppressed = app(IsHeldBySchedule::class)($rule, $matchedLocation, app(IsTornadoWarning::class)($product, $segments));
-        $eventNames = $product->eventNamesFor($segments);
+        $eventNames = $product->alertNamesFor($segments);
 
         $rule->notificationChannels->each(function (NotificationChannel $channel) use ($rule, $product, $suppressed, $matchedLocation, $segmentIds, $segments, $eventNames): void {
             try {
