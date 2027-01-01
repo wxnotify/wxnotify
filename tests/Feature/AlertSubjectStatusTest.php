@@ -1,12 +1,14 @@
 <?php
 
 use App\Actions\Pipeline\IngestProductText;
+use App\Actions\Weather\RenderAlertSubject;
 use App\Enums\Tier;
 use App\Models\AlertRule;
 use App\Models\AlertSchedule;
 use App\Models\DeliveryLog;
 use App\Models\IngestedProduct;
 use App\Models\IngestedProductSegment;
+use App\Models\Location;
 use App\Models\NotificationChannel;
 use App\Models\Product;
 use App\Models\User;
@@ -128,4 +130,34 @@ it('stores the word on an alert held by a schedule', function () {
     $log = DeliveryLog::sole();
     expect($log->status)->not->toBe('success')
         ->and($log->subject)->toBe('Severe Thunderstorm Watch expiration');
+});
+
+/** The subject of "{product} {until}" for a Denver location. */
+function astUntilSubject(IngestedProduct $bulletin): string
+{
+    $location = Location::factory()->create(['timezone' => 'America/Denver']);
+
+    return (new RenderAlertSubject)(astRule('{product} {until}', ['TO.W']), ['Tornado Warning'], $location, $bulletin, $bulletin->segments()->with('product')->get());
+}
+
+it('leaves {until} out when every matched event has ended', function () {
+    $end = Carbon::parse('2026-07-15 04:00:00 UTC');
+    $bulletin = astBulletin([['TO.W', ['vtec_action' => 'EXP', 'vtec_end' => $end]], ['TO.W', ['vtec_action' => 'CAN', 'vtec_end' => $end]]]);
+
+    expect(astUntilSubject($bulletin))->toBe('Tornado Warning');
+});
+
+it('takes {until} from the events still in effect', function () {
+    $bulletin = astBulletin([
+        ['TO.W', ['vtec_action' => 'CAN', 'vtec_end' => Carbon::parse('2026-07-15 06:00:00 UTC')]],
+        ['TO.W', ['vtec_action' => 'NEW', 'vtec_end' => Carbon::parse('2026-07-15 04:00:00 UTC')]],
+    ]);
+
+    expect(astUntilSubject($bulletin))->toBe('Tornado Warning until 10:00pm MDT 07/14');
+});
+
+it('leaves {until} out for an ended bulletin without segments', function () {
+    $bulletin = astBulletin([], ['vtec_action' => 'CAN', 'vtec_end' => Carbon::parse('2026-07-15 04:00:00 UTC')]);
+
+    expect(astUntilSubject($bulletin))->toBe('Tornado Warning');
 });
