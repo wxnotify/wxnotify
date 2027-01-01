@@ -16,6 +16,11 @@
 #                                 tag run posts its result (published, or which job
 #                                 failed). Unset, the notification is skipped.
 #
+# The suite is not repeated on a tag when a run from this repository already passed it on exactly
+# the same files (normally the pull request that was merged): each passing run records the git tree
+# it tested as an artifact named tested-<tree>, and the tag run looks for its own. The images are
+# always built again, because only a tag run may publish them.
+#
 # Jobs: test -> build (5 images x 2 platforms: ONE build per image and platform,
 # loaded for the smoke test and, on a tag, pushed by digest in the same build)
 # -> merge (tags only, one manifest per image) -> github-release (tags only, the
@@ -44,6 +49,9 @@ jobs:
     name: Test suite
     runs-on: ubuntu-24.04
     timeout-minutes: 45
+    permissions:
+      contents: read
+      actions: read
     env:
       DB_CONNECTION: pgsql
       DB_HOST: 127.0.0.1
@@ -71,11 +79,32 @@ jobs:
         with:
           persist-credentials: false
 
+      # Only artifacts from runs of this repository's own branches count: a fork's pull request can
+      # upload an artifact under any name. Anything going wrong here means the suite runs.
+      - name: Look for an earlier pass on these files
+        id: tested
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tree="$(git rev-parse 'HEAD^{tree}')"
+          echo "tree=$tree" >> "$GITHUB_OUTPUT"
+          passed=false
+          if [ "$GITHUB_EVENT_NAME" = 'push' ]; then
+            count="$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=tested-$tree&per_page=100" \
+              --jq '[.artifacts[] | select((.expired | not) and .workflow_run.head_repository_id == .workflow_run.repository_id)] | length')" || count=0
+            if [ "${count:-0}" -gt 0 ]; then
+              passed=true
+              echo "::notice::The test suite already passed on these files (tree $tree); not running it again."
+            fi
+          fi
+          echo "passed=$passed" >> "$GITHUB_OUTPUT"
+
       # A service container cannot take server arguments, and a parallel run
       # (one database per worker) needs max_locks_per_transaction above its
       # default of 64. The init script creates the `testing` database that
       # phpunit.xml points at.
       - name: Start PostGIS
+        if: steps.tested.outputs.passed != 'true'
         run: |
           docker run -d --name pgsql -p 5432:5432 \
             -e POSTGRES_DB=wxnotify \
@@ -112,6 +141,7 @@ jobs:
         run: php scripts/release-notes.php check "$TAG"
 
       - name: Set up Node
+        if: steps.tested.outputs.passed != 'true'
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
@@ -124,27 +154,44 @@ jobs:
       # skips the post-update hook (boost:update), which cannot run mid-removal;
       # the install that follows runs the scripts normally.
       - name: Install Composer dependencies without the licensed repository
+        if: steps.tested.outputs.passed != 'true'
         run: |
           composer config --unset repositories.filament
           composer remove --dev filament/blueprint --no-interaction --no-scripts
           composer install --no-interaction --no-progress --prefer-dist
 
       - name: Build front-end assets
+        if: steps.tested.outputs.passed != 'true'
         run: |
           npm ci
           npm run build
 
       - name: Prepare the environment
+        if: steps.tested.outputs.passed != 'true'
         run: |
           cp .env.example .env
           php artisan key:generate --no-interaction
 
       - name: Run the test suite
+        if: steps.tested.outputs.passed != 'true'
         run: php artisan test --parallel --compact
 
       - name: Show PostGIS logs on failure
-        if: failure()
+        if: failure() && steps.tested.outputs.passed != 'true'
         run: docker logs pgsql
+
+      - name: Note which files passed
+        if: steps.tested.outputs.passed != 'true'
+        run: echo "$GITHUB_SHA" > "$RUNNER_TEMP/tested.txt"
+
+      - name: Record the pass
+        if: steps.tested.outputs.passed != 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tested-${{ steps.tested.outputs.tree }}
+          path: ${{ runner.temp }}/tested.txt
+          retention-days: 30
+          overwrite: true
 
   build:
     name: Build and smoke-test ${{ matrix.image.name }} (${{ matrix.platform.arch }})
