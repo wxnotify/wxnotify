@@ -161,7 +161,7 @@ class DeliverWeatherAlert implements ShouldBeUnique, ShouldQueue
         $location = $locationId !== null ? Location::find($locationId) : null;
 
         $segments = $product->matchedSegments($this->segmentIds ?? []);
-        $eventNames = $product->eventNamesFor($segments);
+        $eventNames = $product->alertNamesFor($segments);
 
         if (! $rule->is_active) {
             $this->logSkipped($rule, $channel, 'The rule was deactivated after this delivery was dispatched.', $product, app(RenderAlertSubject::class)($rule, $eventNames, $location, $product, $segments), $segments);

@@ -60,4 +60,12 @@ class IngestedProductSegment extends Model
             ?? VtecEvent::name((string) $this->vtec_phenomenon, (string) $this->vtec_significance)
             ?? 'Weather alert';
     }
+
+    /**
+     * What an alert calls this event: eventName(), saying so when the event has ended.
+     */
+    public function alertName(): string
+    {
+        return rtrim($this->eventName().' '.VtecEvent::endingWord($this->vtec_action));
+    }
 }

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Actions\Pipeline\GenerateViewSlug;
+use App\Support\VtecEvent;
 use Database\Factories\IngestedProductFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
@@ -143,6 +144,24 @@ class IngestedProduct extends Model
         }
 
         return $segments->map(fn (IngestedProductSegment $segment): string => $segment->eventName())->unique()->values()->all();
+    }
+
+    /**
+     * eventNamesFor() as an alert says it, with ended events marked. The screens that list events
+     * keep the plain names.
+     *
+     * @param  Collection<int, IngestedProductSegment>  $segments
+     * @return list<string>
+     */
+    public function alertNamesFor(Collection $segments): array
+    {
+        if ($segments->isEmpty()) {
+            $name = $this->product?->name;
+
+            return filled($name) ? [rtrim($name.' '.VtecEvent::endingWord($this->vtec_action))] : [];
+        }
+
+        return $segments->map(fn (IngestedProductSegment $segment): string => $segment->alertName())->unique()->values()->all();
     }
 
     public function scenario(): BelongsTo

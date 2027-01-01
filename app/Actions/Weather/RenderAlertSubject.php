@@ -11,6 +11,7 @@ use App\Models\Product;
 use App\Support\Geography\StateTimezones;
 use App\Support\IssuingOffice;
 use App\Support\Timezones;
+use App\Support\VtecEvent;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 
@@ -106,8 +107,9 @@ class RenderAlertSubject
 
     /**
      * "until 10:00pm MDT 07/14": the latest end among the matched segments (else the bulletin's own), as a
-     * time with its zone and the MM/DD date, in the location's own timezone. Empty with no end time or no
-     * location timezone.
+     * time with its zone and the MM/DD date, in the location's own timezone. An event that was cancelled,
+     * expired or upgraded is not "until" anything and is left out. Empty with no end time or no location
+     * timezone.
      *
      * @param  Collection<int, IngestedProductSegment>  $segments
      */
@@ -119,7 +121,10 @@ class RenderAlertSubject
             return '';
         }
 
-        $ends = $segments->isNotEmpty() ? $segments->pluck('vtec_end') : collect([$bulletin?->vtec_end]);
+        $events = $segments->isNotEmpty() ? $segments->toBase() : collect([$bulletin])->filter();
+        $ends = $events
+            ->reject(fn (IngestedProduct|IngestedProductSegment $event): bool => VtecEvent::endingWord($event->vtec_action) !== null)
+            ->map(fn (IngestedProduct|IngestedProductSegment $event): ?CarbonInterface => $event->vtec_end);
         $end = $ends->filter()->sortByDesc(fn (CarbonInterface $end): int => $end->getTimestamp())->first();
 
         return $end === null ? '' : 'until '.$end->copy()->setTimezone($timezone)->format('g:ia T m/d');

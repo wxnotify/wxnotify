@@ -16,6 +16,7 @@ use App\Models\IngestedProductSegment;
 use App\Models\Location;
 use App\Models\NotificationChannel;
 use App\Support\Geography\GeographyMatch;
+use App\Support\VtecEvent;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -105,6 +106,7 @@ class MatchWeatherAlertRules
      * with the lowest id among them (null for a rule with no locations to check). A segment counts
      * when its own catalog product is one the rule watches and its own geography passes the rule's
      * product's matching mode and the rule's risk-level filter; each is checked through asSegment()'s copy of the bulletin.
+     * An ended segment matched only by a still-live polygon is left out (see isStillWarned()).
      *
      * @param  Collection<int, IngestedProductSegment>  $segments
      * @return array{0: list<int>, 1: ?Location}
@@ -112,8 +114,7 @@ class MatchWeatherAlertRules
     private function matchingSegments(AlertRule $rule, IngestedProduct $product, Collection $segments): array
     {
         $watched = $rule->products->modelKeys();
-        $segmentIds = [];
-        $location = null;
+        $matched = [];
 
         foreach ($segments as $segment) {
             if (! in_array($segment->product_id, $watched, true)) {
@@ -127,14 +128,52 @@ class MatchWeatherAlertRules
                 continue;
             }
 
+            $matched[] = [$segment, $match->location];
+        }
+
+        $segmentIds = [];
+        $location = null;
+
+        foreach ($matched as [$segment, $matchedLocation]) {
+            if ($this->isStillWarned($rule, $segment, array_column($matched, 0))) {
+                continue;
+            }
+
             $segmentIds[] = $segment->id;
 
-            if ($match->location !== null && ($location === null || $match->location->id < $location->id)) {
-                $location = $match->location;
+            if ($matchedLocation !== null && ($location === null || $matchedLocation->id < $location->id)) {
+                $location = $matchedLocation;
             }
         }
 
         return [$segmentIds, $location];
+    }
+
+    /**
+     * When the NWS drops one county from a warning, the CAN section for that county carries the same
+     * polygon as the CON section: the area still warned. Matching it by polygon therefore says nothing
+     * about a place having been cancelled, and naming it would tell someone still under the warning that
+     * it ended. So in Polygon mode an ended segment with a polygon is dropped when a live segment of the
+     * same event also matched. The live one still sends, so no alert is lost.
+     *
+     * @param  list<IngestedProductSegment>  $matched
+     */
+    private function isStillWarned(AlertRule $rule, IngestedProductSegment $segment, array $matched): bool
+    {
+        if (VtecEvent::endingWord($segment->vtec_action) === null || $segment->polygon === null
+            || $rule->settingsFor((int) $segment->product_id)?->mode !== MatchingMode::Polygon) {
+            return false;
+        }
+
+        $event = fn (IngestedProductSegment $one): array => [$one->vtec_office, $one->vtec_phenomenon, $one->vtec_significance, $one->vtec_event_number];
+
+        foreach ($matched as $other) {
+            if (VtecEvent::endingWord($other->vtec_action) === null && $event($other) === $event($segment)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -181,7 +220,7 @@ class MatchWeatherAlertRules
     {
         $segments = $product->matchedSegments($segmentIds);
         $suppressed = app(IsHeldBySchedule::class)($rule, $matchedLocation, app(IsTornadoWarning::class)($product, $segments));
-        $eventNames = $product->eventNamesFor($segments);
+        $eventNames = $product->alertNamesFor($segments);
 
         $rule->notificationChannels->each(function (NotificationChannel $channel) use ($rule, $product, $suppressed, $matchedLocation, $segmentIds, $segments, $eventNames): void {
             try {
