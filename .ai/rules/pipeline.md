@@ -58,3 +58,6 @@ When `MatchWeatherAlertRules` holds an alert for its schedule, a phone row may b
 
 ## Alerts say when an event has ended; screens keep the plain name
 Delivery (`MatchWeatherAlertRules`, `DeliverWeatherAlert`) names events with `IngestedProduct::alertNamesFor()`, which adds "cancellation" (CAN), "expiration" (EXP) or "upgrade" (UPG) after the name. Live Products, the broadcast and Active Now use `eventNamesFor()` / `eventName()` and stay plain. `{until}` counts only events that have not ended (`VtecEvent::endingWord()` is null), and is empty when none remain. A partial cancellation's CAN section repeats the still-warned polygon, so in Polygon mode `matchingSegments()` drops an ended segment when a live one of the same event also matched.
+
+## An outlook alert may be held for SPC's graphic
+A rule with `alert_rule_product.wait_for_graphic` gets an `outlook_graphic_holds` row instead of a delivery while the graphic is `waiting` and under 20 minutes old. `outlook:check-graphics` (every minute) releases through `SendWeatherAlert`, the same path a match uses (already-logged guard, schedule, dispatch), so anything added to sending belongs there, not in `MatchWeatherAlertRules`.

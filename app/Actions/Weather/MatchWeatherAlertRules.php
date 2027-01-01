@@ -2,19 +2,18 @@
 
 namespace App\Actions\Weather;
 
-use App\Actions\Schedules\IsHeldBySchedule;
-use App\Actions\Schedules\IsTornadoWarning;
-use App\Actions\Schedules\RecordHeldAlert;
 use App\Enums\AlertCategory;
 use App\Enums\MatchingMode;
+use App\Enums\OutlookGraphicStatus;
 use App\Jobs\DeliverWeatherAlert;
 use App\Models\ActiveWwa;
 use App\Models\AlertRule;
-use App\Models\DeliveryLog;
 use App\Models\IngestedProduct;
 use App\Models\IngestedProductSegment;
 use App\Models\Location;
 use App\Models\NotificationChannel;
+use App\Models\OutlookGraphic;
+use App\Models\OutlookGraphicHold;
 use App\Support\Geography\GeographyMatch;
 use App\Support\VtecEvent;
 use Closure;
@@ -218,41 +217,24 @@ class MatchWeatherAlertRules
      */
     private function dispatchOrSuppress(AlertRule $rule, IngestedProduct $product, ?Location $matchedLocation, array $segmentIds = []): void
     {
-        $segments = $product->matchedSegments($segmentIds);
-        $suppressed = app(IsHeldBySchedule::class)($rule, $matchedLocation, app(IsTornadoWarning::class)($product, $segments));
-        $eventNames = $product->alertNamesFor($segments);
+        $graphic = $this->awaitedGraphic($rule, $product);
 
-        $rule->notificationChannels->each(function (NotificationChannel $channel) use ($rule, $product, $suppressed, $matchedLocation, $segmentIds, $segments, $eventNames): void {
+        $rule->notificationChannels->each(function (NotificationChannel $channel) use ($rule, $product, $matchedLocation, $segmentIds, $graphic): void {
             try {
-                // A backfilled SPC Convective Outlook row (see
-                // App\Actions\Pipeline\BackfillOutlookRiskAreas) gets
-                // re-matched once PTSDY1 enriches it with real risk-level
-                // geometry -- every other product is only ever matched
-                // once, so this is a no-op query there. Guards against a
-                // rematch re-delivering (or re-logging a repeat "suppressed"
-                // row for) a rule/channel/product combination that already
-                // got a real DeliveryLog row on an earlier pass.
-                if (DeliveryLog::where('alert_rule_id', $rule->id)
-                    ->where('notification_channel_id', $channel->id)
-                    ->where('ingested_product_id', $product->id)
-                    ->exists()) {
-                    return;
-                }
-
-                if ($suppressed) {
-                    $log = app(RecordHeldAlert::class)($rule, $channel, [
-                        'subject' => app(RenderAlertSubject::class)($rule, $eventNames, $matchedLocation, $product, $segments),
-                        'ingested_product_id' => $product->id,
+                if ($graphic !== null) {
+                    OutlookGraphicHold::query()->insertOrIgnore([
+                        'outlook_graphic_id' => $graphic->id,
+                        'alert_rule_id' => $rule->id,
+                        'notification_channel_id' => $channel->id,
+                        'location_id' => $matchedLocation?->id,
+                        'created_at' => now(),
+                        'updated_at' => now(),
                     ]);
 
-                    if ($segments->isNotEmpty()) {
-                        $log->segments()->attach($segments->modelKeys());
-                    }
-
                     return;
                 }
 
-                DeliverWeatherAlert::dispatch($rule->id, $channel->id, $product->id, $matchedLocation?->id, $segmentIds);
+                app(SendWeatherAlert::class)($rule, $channel, $product, $matchedLocation, $segmentIds);
             } catch (Throwable $e) {
                 logger()->error('Failed to dispatch DeliverWeatherAlert', [
                     'rule_id' => $rule->id,
@@ -262,6 +244,21 @@ class MatchWeatherAlertRules
                 ]);
             }
         });
+    }
+
+    /**
+     * The graphic this rule's alert should wait for: the rule asked for it on this product, it is still being
+     * looked for, and the wait is not over. Null sends now (see ReleaseOutlookGraphicHolds for the held ones).
+     */
+    private function awaitedGraphic(AlertRule $rule, IngestedProduct $product): ?OutlookGraphic
+    {
+        if ($product->product_id === null || ! $rule->waitsForGraphic((int) $product->product_id)) {
+            return null;
+        }
+
+        $graphic = $product->outlookGraphic()->first();
+
+        return $graphic?->status === OutlookGraphicStatus::Waiting && $graphic->alerts_wait_until->isFuture() ? $graphic : null;
     }
 
     /**

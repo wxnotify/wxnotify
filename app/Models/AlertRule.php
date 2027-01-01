@@ -197,7 +197,7 @@ class AlertRule extends Model
 
     public function products(): BelongsToMany
     {
-        return $this->belongsToMany(Product::class)->withPivot(['matching_mode', 'wfo', 'county_zone_codes', 'risk_levels', 'custom_subject_template']);
+        return $this->belongsToMany(Product::class)->withPivot(['matching_mode', 'wfo', 'county_zone_codes', 'risk_levels', 'custom_subject_template', 'wait_for_graphic']);
     }
 
     /**
@@ -214,6 +214,14 @@ class AlertRule extends Model
      * How this rule matches one of its products: the product's own settings, else (a pivot row with no
      * mode, i.e. a rule not yet saved through the per-product table) the rule's own columns and locations.
      */
+    /**
+     * Whether this rule holds the product's alert until its outlook graphic is ready.
+     */
+    public function waitsForGraphic(int $productId): bool
+    {
+        return (bool) $this->products->firstWhere('id', $productId)?->pivot->wait_for_graphic;
+    }
+
     public function settingsFor(int $productId): ?ProductMatchSettings
     {
         $product = $this->products->firstWhere('id', $productId);

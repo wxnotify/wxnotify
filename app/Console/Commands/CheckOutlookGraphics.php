@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Actions\Weather\FindOutlookGraphic;
+use App\Actions\Weather\ReleaseOutlookGraphicHolds;
 use App\Enums\OutlookGraphicStatus;
 use App\Models\OutlookGraphic;
 use App\Support\OutlookMapDisk;
@@ -13,9 +14,9 @@ class CheckOutlookGraphics extends Command
 {
     protected $signature = 'outlook:check-graphics';
 
-    protected $description = 'Look for the SPC graphic of each outlook still waiting for one';
+    protected $description = 'Look for the SPC graphic of each outlook still waiting for one, and send the alerts that waited';
 
-    public function handle(FindOutlookGraphic $find): int
+    public function handle(FindOutlookGraphic $find, ReleaseOutlookGraphicHolds $release): int
     {
         OutlookGraphic::with('ingestedProduct')->where('status', OutlookGraphicStatus::Waiting)->orderBy('id')->get()
             ->each(function (OutlookGraphic $wanted) use ($find): void {
@@ -25,6 +26,8 @@ class CheckOutlookGraphics extends Command
                     logger()->error('Outlook graphic check failed', ['outlook_graphic_id' => $wanted->id, 'exception' => $e::class]);
                 }
             });
+
+        $release();
 
         return self::SUCCESS;
     }
