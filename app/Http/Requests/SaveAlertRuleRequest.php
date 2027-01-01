@@ -34,7 +34,7 @@ class SaveAlertRuleRequest extends FormRequest
     private const FLAT_PRODUCT_KEYS = ['product_ids', 'matching_mode', 'location_ids', 'wfo', 'county_zone_codes'];
 
     /** Any of these on a PUT means the client is setting products or matching, not keeping them. */
-    private const PRODUCT_KEYS = ['product_settings', 'risk_levels', ...self::FLAT_PRODUCT_KEYS];
+    private const PRODUCT_KEYS = ['product_settings', 'risk_levels', 'graphic_wait_product_ids', ...self::FLAT_PRODUCT_KEYS];
 
     /** @var array<int, list<string>>|null */
     private ?array $riskLevelOptionsByProduct = null;
@@ -126,9 +126,16 @@ class SaveAlertRuleRequest extends FormRequest
             'risk_levels.*' => ['string', Rule::in($this->riskLevelOptions())],
         ] : [];
 
+        // Beside either shape; absent keeps what is stored (see SaveAlertRule).
+        $extraRules = [
+            ...$riskLevelRules,
+            'graphic_wait_product_ids' => ['sometimes', 'array'],
+            'graphic_wait_product_ids.*' => ['integer'],
+        ];
+
         return $this->has('product_settings')
-            ? [...$this->productSettingsRules($category), ...$riskLevelRules]
-            : [...$this->flatProductRules($category), ...$riskLevelRules];
+            ? [...$this->productSettingsRules($category), ...$extraRules]
+            : [...$this->flatProductRules($category), ...$extraRules];
     }
 
     /**
@@ -168,6 +175,7 @@ class SaveAlertRuleRequest extends FormRequest
             'product_settings.*.wfo' => ['exclude_unless:product_settings.*.matching_mode,'.MatchingMode::Wfo->value, 'required', 'string', Rule::exists('cwa_boundaries', 'cwa')],
             'product_settings.*.county_zone_codes' => ['required_if:product_settings.*.matching_mode,'.MatchingMode::CountyZone->value, 'nullable', 'array'],
             'product_settings.*.county_zone_codes.*' => ['string', new KnownUgcCode],
+            'product_settings.*.wait_for_graphic' => ['nullable', 'boolean'],
             ...($category === AlertCategory::SpcWpc ? [
                 'product_settings.*.risk_levels' => ['nullable', 'array'],
                 'product_settings.*.risk_levels.*' => ['string', $this->offeredByEntryProduct(...)],

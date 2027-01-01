@@ -17,6 +17,7 @@ use App\Models\Product;
 use App\Models\User;
 use App\Settings\TierThresholdSettings;
 use App\Support\ChannelTypes\ChannelTypeRegistry;
+use App\Support\OutlookGraphicKey;
 use App\Support\ProductMatching;
 use App\Support\PushSounds;
 use App\Support\Units;
@@ -115,7 +116,7 @@ class BuildAlertRuleOptions
      */
     private function groups(AlertCategory $alertCategory, Builder $query): array
     {
-        $byCategory = $query->orderBy('sort_order')->get(['id', 'name', 'description', 'category', 'has_polygon', 'risk_level_options'])
+        $byCategory = $query->orderBy('sort_order')->get(['id', 'code', 'name', 'description', 'category', 'has_polygon', 'risk_level_options'])
             ->groupBy(fn (Product $product): ?string => $product->category?->value);
 
         return collect(ProductCategory::cases())
@@ -127,6 +128,7 @@ class BuildAlertRuleOptions
                     'id' => $product->id,
                     'name' => $product->name,
                     'description' => $product->description,
+                    'has_graphic' => OutlookGraphicKey::for($product) !== null,
                     'risk_levels' => $product->risk_level_options ?? [],
                     'modes' => array_map(fn (MatchingMode $mode): string => $mode->value, ProductMatching::offeredModes($alertCategory, $product)),
                     'default_mode' => ProductMatching::defaultMode($alertCategory, $product)->value,

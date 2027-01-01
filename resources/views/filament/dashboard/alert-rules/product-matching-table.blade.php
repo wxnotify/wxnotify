@@ -229,6 +229,16 @@
                                 <p class="text-gray-500 dark:text-gray-400">{{ $product->description }}</p>
                             @endif
 
+                            @if (\App\Support\OutlookGraphicKey::for($product) !== null)
+                                <div x-show="on" @if (! $isOn) x-cloak @endif class="mt-2">
+                                    <label class="flex items-center gap-2">
+                                        <input type="checkbox" class="fi-checkbox-input" wire:model="{{ $rowPath }}.wait_for_graphic" />
+                                        <span class="text-gray-950 dark:text-white">Wait for the outlook graphic</span>
+                                    </label>
+                                    <p class="mt-1 text-gray-500 dark:text-gray-400">Holds the alert until SPC's graphic is ready, for up to 20 minutes, then sends it anyway.</p>
+                                </div>
+                            @endif
+
                             @if ($offersCustomSubjects)
                                 @php
                                     $subject = is_string($row['custom_subject_template'] ?? null) ? trim($row['custom_subject_template']) : '';
