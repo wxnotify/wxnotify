@@ -298,7 +298,7 @@ services:
     # confirmation codes). No authentication: bind it to D's PRIVATE address
     # (APPRISE_BIND_ADDRESS) and firewall it to servers A and D.
     apprise:
-        image: 'caronc/apprise:2.2.0'
+        image: 'caronc/apprise:2.5.0'
         # It has no login, and WxNotify only sends through its stateless /notify/ endpoint,
         # so reminders (scheduled sends) and saved configurations are off.
         environment:

@@ -10,7 +10,7 @@ use Symfony\Component\Yaml\Yaml;
 it('pins the Apprise server and turns off the features WxNotify does not use', function (string $file) {
     $apprise = Yaml::parseFile(base_path($file))['services']['apprise'];
 
-    expect($apprise['image'])->toBe('caronc/apprise:2.2.0')
+    expect($apprise['image'])->toBe('caronc/apprise:2.5.0')
         ->and($apprise['environment'] ?? null)->toBe([
             'APPRISE_REMINDER_ENABLED' => 'no',
             'APPRISE_STATEFUL_MODE' => 'disabled',
