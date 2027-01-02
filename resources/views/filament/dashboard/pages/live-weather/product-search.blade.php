@@ -8,13 +8,14 @@
     data-product-search
     x-data="wxProductRecents(@js(auth()->id()))"
     x-on:product-search-ran.window="remember($event.detail)"
+    x-on:product-search-showing.window="if (! $event.detail.showing) { lastSaved = null }"
 >
     <div
         class="relative"
         x-on:focusout="if (! $el.contains($event.relatedTarget)) { open = false }"
         x-on:keydown.escape="open = false"
     >
-    <form wire:submit="search" role="search" class="flex flex-wrap items-center gap-2">
+    <form wire:submit="search" x-on:submit="open = false" role="search" class="flex flex-wrap items-center gap-2">
         <input
             type="search"
             wire:model="query"
@@ -27,7 +28,11 @@
             class="{{ $fieldClasses }} min-w-0 flex-1 basis-56 px-3"
         >
         <button type="submit" class="inline-flex min-h-10 items-center rounded-lg bg-primary-600 px-4 text-sm font-medium text-white hover:bg-primary-500">Search</button>
-        <button type="button" wire:click="$toggle('filtersOpen')" aria-expanded="{{ $filtersOpen ? 'true' : 'false' }}" class="{{ $buttonClasses }}">Filters</button>
+        {{-- A filter narrows the search whether or not the panel is open, so the button says how many are set. --}}
+        @php
+            $activeFilters = count(array_filter([$type, $wfo, $period]));
+        @endphp
+        <button type="button" wire:click="$toggle('filtersOpen')" x-on:click="open = false" data-filters-active="{{ $activeFilters }}" aria-expanded="{{ $filtersOpen ? 'true' : 'false' }}" @class([$buttonClasses, 'text-primary-600! ring-primary-600! dark:text-primary-400!' => $activeFilters > 0])>Filters{{ $activeFilters > 0 ? " ({$activeFilters})" : '' }}</button>
     </form>
 
         {{-- mousedown is held back so the box keeps focus (and this stays open) until the click lands. --}}

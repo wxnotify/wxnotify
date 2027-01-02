@@ -183,3 +183,21 @@ test('the product feed page carries the search above the feed, with this viewer\
 
     expect($html)->toContain('wxProductRecents('.$this->user->id.')');
 });
+
+test('the Filters button shows how many filters are narrowing the search, even when they are closed', function () {
+    searchable();
+
+    livewire(ProductSearch::class)
+        ->assertSeeHtml('data-filters-active="0"')
+        ->call('runRecent', ['q' => 'afd', 'type' => null, 'wfo' => 'MOB', 'period' => 'day'])
+        ->assertSet('filtersOpen', false)
+        ->assertSeeHtml('data-filters-active="2"')
+        ->assertSeeText('Filters (2)');
+});
+
+test('searching or opening the filters puts the recent searches away', function () {
+    $html = livewire(ProductSearch::class)->html();
+
+    expect($html)->toMatch('#<form[^>]*x-on:submit="open = false"#')
+        ->toMatch('#<button[^>]*x-on:click="open = false"[^>]*data-filters-active#');
+});
