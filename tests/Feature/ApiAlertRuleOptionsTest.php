@@ -196,6 +196,6 @@ test('it lists the push sound kinds and sounds', function () {
     $sounds = optionsCall($this)->assertOk()->json('data.push_sounds');
 
     expect($sounds['kinds'])->toHaveCount(6)
-        ->and($sounds['sounds'])->toHaveCount(7)
+        ->and($sounds['sounds'])->toHaveCount(11)
         ->and($sounds)->toBe(PushSounds::options());
 });
