@@ -1,8 +1,10 @@
 <?php
 
 use App\Actions\Products\ListLiveProducts;
+use App\Actions\Products\SearchProducts;
 use App\Enums\ProductFamily;
 use App\Models\IngestedProduct;
+use App\Models\IngestedProductSegment;
 use App\Models\Product;
 use App\Support\LiveProductCategory;
 
@@ -57,4 +59,14 @@ test('it can list only the products after an id, or find one', function () {
     expect(array_column($action(LiveProductCategory::cases(), 100, $first->id), 'id'))->toBe([$second->id])
         ->and($action->find(LiveProductCategory::cases(), $second->id)['id'])->toBe($second->id)
         ->and($action->find(LiveProductCategory::cases(), $test->id))->toBeNull();
+});
+
+test('rows() builds the same row as the feed from products another query found', function () {
+    $product = listLiveMake(['cccc' => 'ktbw'], ProductFamily::Warning);
+    IngestedProductSegment::factory()->create(['ingested_product_id' => $product->id, 'product_id' => $product->product_id, 'position' => 0]);
+    $action = app(ListLiveProducts::class);
+    // The archive search loads only these columns and a product without its family.
+    $found = app(SearchProducts::class)([])['products'];
+
+    expect($action->rows($found))->toBe([$action->find(LiveProductCategory::cases(), $product->id)]);
 });
