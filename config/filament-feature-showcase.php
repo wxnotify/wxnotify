@@ -6,7 +6,7 @@
  */
 return [
 
-    'current' => '0.0.40',
+    'current' => '0.0.41',
 
     // The nullable JSON column on users, and the key in it, that records the last version seen.
     'user_column' => 'preferences',
@@ -19,6 +19,26 @@ return [
     // Keyed by version, one entry per release.
     'changelog' => [
 
+        '0.0.41' => [
+            'title' => 'Apprise 2.5.0',
+            'features' => [
+                [
+                    'icon' => 'heroicon-o-arrow-path',
+                    'title' => 'Newer Apprise',
+                    'description' => 'WxNotify now uses Apprise 2.5.0, which delivers to most chat, push and text message channels. Your channels and alerts need no changes.',
+                ],
+                [
+                    'icon' => 'heroicon-o-document-text',
+                    'title' => 'Long ntfy alerts',
+                    'description' => 'An alert too long for an ntfy message still arrives as a text attachment, and now shows its title too.',
+                ],
+                [
+                    'icon' => 'heroicon-o-arrow-up-circle',
+                    'title' => 'Upgrading',
+                    'description' => 'No database migration, new settings or app build are needed. The Apprise version is set in your Compose file, so changing WXNOTIFY_VERSION alone does not update it. Download the new release\'s compose.yaml, or change the apprise image to caronc/apprise:2.5.0, then pull. On a four-server setup, do this on server D.',
+                ],
+            ],
+        ],
         '0.0.40' => [
             'title' => 'Outlook graphics',
             'features' => [
