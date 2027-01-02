@@ -189,6 +189,66 @@ test('the My places section follows the SPC section, starts on by default and ke
         ->and($html)->toContain('zIndex: 420');
 });
 
+test('the Locations list names the viewer\'s own places in name order, each pointing at its position', function () {
+    $user = User::factory()->create();
+    Location::factory()->for($user)->create(['label' => 'Work', 'address' => '2 Elm St', 'lat' => 36.5, 'lng' => -96.25]);
+    Location::factory()->for($user)->create(['label' => 'cabin', 'address' => '1 Main St', 'lat' => 35.5, 'lng' => -97.25]);
+    Location::factory()->for($user)->create(['label' => 'No fix', 'lat' => null, 'lng' => null]);
+    Location::factory()->for(User::factory()->create())->create(['label' => 'Someone else', 'lat' => 40, 'lng' => -100]);
+    $this->actingAs($user);
+
+    $component = livewire(Map::class);
+    $html = $component->html();
+
+    preg_match_all('#<button[^>]*data-location-index="(\d+)"[^>]*>\s*<span[^>]*>([^<]*)</span>#', $html, $rows);
+
+    // The index is the place's position in the config the map reads, which stays in id order.
+    expect($rows[2])->toBe(['cabin', 'Work'])
+        ->and($rows[1])->toBe(['1', '0'])
+        ->and($component->instance()->getPlacesConfig()['zoom'])->toBe(8)
+        ->and($html)->toContain('1 Main St · Stationary')
+        ->and($html)->not->toContain('data-locations-empty');
+});
+
+test('a place name in the Locations list is escaped', function () {
+    $user = User::factory()->create();
+    Location::factory()->for($user)->create(['label' => '<img src=x>', 'lat' => 35.5, 'lng' => -97.25]);
+    $this->actingAs($user);
+
+    $html = livewire(Map::class)->html();
+
+    expect($html)->toContain('&lt;img src=x&gt;')->not->toContain('<img src=x>');
+});
+
+test('the Locations list says so when no place has a map position', function () {
+    $this->actingAs(User::factory()->create());
+
+    $html = livewire(Map::class)->html();
+
+    expect($html)->toMatch('#<p data-locations-empty[^>]*>No saved locations with a map position yet\.\s*<a href="'.preg_quote(LocationResource::getUrl('index'), '#').'"#')
+        ->not->toMatch('#<button[^>]*data-location-index=#');
+});
+
+test('the Locations list says when it is cut short', function () {
+    $user = User::factory()->create();
+    Location::factory()->count(103)->for($user)->create();
+    $this->actingAs($user);
+
+    $html = livewire(Map::class)->html();
+
+    expect(preg_match_all('#<button[^>]*data-location-index=#', $html))->toBe(100)
+        ->and($html)->toMatch('#<p data-locations-truncated[^>]*>Showing the first 100 of 103 saved locations\.#');
+});
+
+test('the radar loop waits for Play rather than starting with the page', function () {
+    $this->actingAs(User::factory()->create());
+
+    $html = livewire(Map::class)->html();
+
+    expect($html)->toContain('playing: false,')
+        ->toMatch('#<button[^>]*data-radar-play[^>]*>Play</button>#');
+});
+
 function liveWeatherMapCapabilities(string $layer): string
 {
     return '<?xml version="1.0" encoding="UTF-8"?><WMS_Capabilities version="1.3.0" xmlns="http://www.opengis.net/wms"><Capability><Layer><Title>root</Title>'
@@ -662,18 +722,19 @@ test('the map takes the full page width', function () {
     expect((new Map)->getMaxContentWidth())->toBe(Width::Full);
 });
 
-test('the warnings list and the layer choices are two closed panels on the map', function () {
+test('the locations, warnings and layers panels start closed on the map', function () {
     $this->actingAs(User::factory()->create());
 
     $html = livewire(Map::class)
-        ->assertSeeHtmlInOrder(['data-live-weather-map', 'data-warnings-toggle', 'data-warnings-list', 'data-layers-toggle', 'data-warnings-chips', 'data-spc-section', 'data-places-section', 'data-radar-controls'])
+        ->assertSeeHtmlInOrder(['data-live-weather-map', 'data-locations-toggle', 'data-warnings-toggle', 'data-warnings-list', 'data-layers-toggle', 'data-warnings-chips', 'data-spc-section', 'data-places-section', 'data-radar-controls'])
         ->html();
 
-    foreach (['warnings', 'layers'] as $panel) {
+    foreach (['locations', 'warnings', 'layers'] as $panel) {
         expect($html)->toMatch("#<button[^>]*data-{$panel}-toggle\s+aria-expanded=\"false\"\s+aria-controls=\"live-map-{$panel}-body\"#s")
-            ->toMatch("#<div id=\"live-map-{$panel}-body\" data-{$panel}-body hidden#")
-            ->toMatch("#<span data-{$panel}-alert hidden#");
+            ->toMatch("#<div id=\"live-map-{$panel}-body\" data-{$panel}-body hidden#");
     }
+
+    expect($html)->toMatch('#<span data-warnings-alert hidden#')->toMatch('#<span data-layers-alert hidden#');
 });
 
 test('the radar bar sits on the map with its settings behind a button on phones', function () {

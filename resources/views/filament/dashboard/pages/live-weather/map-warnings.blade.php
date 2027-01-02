@@ -1,6 +1,6 @@
 {{--
-    The two panels on the Live map, Warnings (the current short-fuse warnings) and Layers (warning types,
-    SPC layers, My places), opened by the buttons at the map's top right (map-panels), and window.wxLiveMapWarnings, which the page's
+    The three panels on the Live map, Locations (the viewer's saved places; map-places moves the map to
+    one), Warnings (the current short-fuse warnings) and Layers (warning types, SPC layers, My places), opened by the buttons at the map's top right (map-panels), and window.wxLiveMapWarnings, which the page's
     initLiveWeatherMap starts once Leaflet is ready. Events come from the page's liveWarnings()
     (the server checks the kind and the box); nothing is read while the page renders. Event names
     and headlines are outside text: they go in with textContent only.
@@ -11,10 +11,44 @@
     $layerToggleClasses = 'h-4 w-4 rounded border-gray-300 dark:border-white/20';
     $outlookDays = $this->getLayersConfig()['outlook_days'];
     $placesConfig = $this->getPlacesConfig();
+    // Name order for reading; each keeps its index in config.places, which the map looks it up by.
+    $listedPlaces = collect($placesConfig['places'])->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE);
 @endphp
 
 {{-- The top right of the map. --}}
-<div class="pointer-events-none absolute right-2 top-2 z-20 flex items-start gap-2">
+<div class="pointer-events-none absolute right-2 top-2 z-20 flex items-start gap-1 sm:gap-2">
+<div wire:ignore data-locations-panel class="pointer-events-auto">
+    <button
+        type="button"
+        data-locations-toggle
+        aria-expanded="false"
+        aria-controls="live-map-locations-body"
+        class="flex min-h-11 items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-2 py-2 text-sm font-semibold sm:px-3 text-gray-950 shadow-md hover:bg-gray-50 dark:border-white/10 dark:bg-gray-900 dark:text-white dark:hover:bg-gray-800"
+    >
+        <span>Locations</span>
+    </button>
+
+    <div id="live-map-locations-body" data-locations-body hidden class="absolute right-0 top-full mt-2 max-h-[min(50vh,24rem)] w-80 max-w-[calc(100vw-6rem)] overflow-y-auto overscroll-contain rounded-xl border border-gray-200 bg-white shadow-lg dark:border-white/10 dark:bg-gray-900 px-4 py-2">
+        @if ($listedPlaces->isEmpty())
+            <p data-locations-empty class="py-2 text-sm text-gray-500 dark:text-gray-400">No saved locations with a map position yet. <a href="{{ $placesConfig['locations_url'] }}" class="font-medium text-primary-600 underline dark:text-primary-400">My Locations</a></p>
+        @else
+            <ul data-locations-list class="divide-y divide-gray-100 dark:divide-white/5">
+                @foreach ($listedPlaces as $placeIndex => $listedPlace)
+                    <li>
+                        <button type="button" data-location-index="{{ $placeIndex }}" class="flex min-h-11 w-full flex-col justify-center py-2 text-left hover:bg-gray-50 dark:hover:bg-white/5">
+                            <span class="text-sm font-medium text-gray-950 dark:text-white">{{ $listedPlace['name'] }}</span>
+                            <span class="text-xs text-gray-500 dark:text-gray-400">{{ $listedPlace['detail'] }}</span>
+                        </button>
+                    </li>
+                @endforeach
+            </ul>
+            @if ($placesConfig['truncated'])
+                <p data-locations-truncated class="py-2 text-xs text-gray-500 dark:text-gray-400">Showing the first {{ count($placesConfig['places']) }} of {{ $placesConfig['total'] }} saved locations.</p>
+            @endif
+        @endif
+    </div>
+</div>
+
 <aside
     wire:ignore
     data-warnings-panel
@@ -26,7 +60,7 @@
         data-warnings-toggle
         aria-expanded="false"
         aria-controls="live-map-warnings-body"
-        class="flex min-h-11 items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-semibold text-gray-950 shadow-md hover:bg-gray-50 dark:border-white/10 dark:bg-gray-900 dark:text-white dark:hover:bg-gray-800"
+        class="flex min-h-11 items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-2 py-2 text-sm font-semibold sm:px-3 text-gray-950 shadow-md hover:bg-gray-50 dark:border-white/10 dark:bg-gray-900 dark:text-white dark:hover:bg-gray-800"
     >
         <span>Warnings <span data-warnings-count class="font-normal text-gray-500 dark:text-gray-400"></span></span>
         <span data-warnings-alert hidden class="inline-flex h-4 w-4 items-center justify-center rounded-full bg-amber-500 text-xs font-bold text-white"><span aria-hidden="true">!</span><span class="sr-only">Some warnings may be missing</span></span>
@@ -54,7 +88,7 @@
         data-layers-toggle
         aria-expanded="false"
         aria-controls="live-map-layers-body"
-        class="flex min-h-11 items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-semibold text-gray-950 shadow-md hover:bg-gray-50 dark:border-white/10 dark:bg-gray-900 dark:text-white dark:hover:bg-gray-800"
+        class="flex min-h-11 items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-2 py-2 text-sm font-semibold sm:px-3 text-gray-950 shadow-md hover:bg-gray-50 dark:border-white/10 dark:bg-gray-900 dark:text-white dark:hover:bg-gray-800"
     >
         <span>Layers</span>
         <span data-layers-alert hidden class="inline-flex h-4 w-4 items-center justify-center rounded-full bg-amber-500 text-xs font-bold text-white"><span aria-hidden="true">!</span><span class="sr-only">A layer is unavailable</span></span>

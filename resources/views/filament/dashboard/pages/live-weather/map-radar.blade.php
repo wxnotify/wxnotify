@@ -243,10 +243,6 @@
                 });
             }
 
-            function prefersReducedMotion() {
-                return !! (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-            }
-
             // --- The radar on one page ---
 
             function init(context) {
@@ -287,7 +283,7 @@
                     times: [],
                     frameLayers: new Map(),
                     index: -1,
-                    playing: ! prefersReducedMotion(),
+                    playing: false,
                     loopTimer: null,
                     request: 0,
                     siteRequest: 0,

@@ -2,7 +2,7 @@
     The My places layer for the Live map: the viewer's own saved places (server-picked and capped in
     Map::getPlacesConfig(), sent in config.places) as pins above the radar and SPC overlays and below popups.
     It is window.wxLiveMapPlaces, which the page's initLiveWeatherMap starts once Leaflet is ready. It asks the
-    server for nothing. Names and addresses are the viewer's text: they go in with textContent only.
+    server for nothing. It also moves the map to a place picked in the Locations list. Names and addresses are the viewer's text: they go in with textContent only.
 --}}
 <script>
     // Defined once per page. Started by window.initLiveWeatherMap with { state, $wire, page };
@@ -78,6 +78,7 @@
 
                 const icon = L.divIcon({ html: PIN, className: '', iconSize: [28, 36], iconAnchor: [14, 34], popupAnchor: [0, -30] });
                 const group = L.layerGroup();
+                const markers = new Map();
 
                 places.forEach((place) => {
                     const marker = L.marker([place.lat, place.lng], {
@@ -91,6 +92,7 @@
                         if (element && element.setAttribute) { element.setAttribute('aria-label', 'Saved location: ' + place.name); }
                     });
                     group.addLayer(marker);
+                    markers.set(place, marker);
                 });
 
                 let on = startsOn(readStored());
@@ -109,6 +111,61 @@
                     apply();
                 }
 
+                const list = context.page.querySelector('[data-locations-list]');
+                const listToggle = context.page.querySelector('[data-locations-toggle]');
+                let pendingArrival = null;
+
+                function cancelPendingArrival() {
+                    if (pendingArrival) {
+                        map.off('moveend', pendingArrival);
+                        pendingArrival = null;
+                    }
+                }
+
+                // The map goes to the place, never zooming out of a closer view, and the pin's popup
+                // opens when it gets there. With the pins turned off the map still moves.
+                function goTo(place) {
+                    const marker = markers.get(place);
+                    const zoom = Math.max(map.getZoom(), config.zoom);
+                    const target = L.latLng(place.lat, place.lng);
+                    const arrived = () => {
+                        cancelPendingArrival();
+
+                        if (! state.destroyed && map.hasLayer(group)) { marker.openPopup(); }
+                    };
+
+                    // On a narrow screen the list covers the place it just went to.
+                    const wide = !! (window.matchMedia && window.matchMedia('(min-width: 1024px)').matches);
+
+                    if (! wide && listToggle && listToggle.getAttribute('aria-expanded') === 'true') { listToggle.click(); }
+
+                    cancelPendingArrival();
+                    map.closePopup();
+
+                    const alreadyThere = map.getZoom() === zoom && map.latLngToContainerPoint(target).distanceTo(map.getSize().divideBy(2)) < 2;
+                    const still = !! (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+                    if (alreadyThere || still) {
+                        map.setView(target, zoom, { animate: false });
+                        arrived();
+
+                        return;
+                    }
+
+                    pendingArrival = arrived;
+                    map.on('moveend', pendingArrival);
+                    map.flyTo(target, zoom, { duration: 0.75 });
+                }
+
+                function onPick(event) {
+                    const row = event.target.closest('[data-location-index]');
+                    const place = row ? (config.places || [])[Number(row.dataset.locationIndex)] : null;
+
+                    if (place && markers.has(place)) { goTo(place); }
+                }
+
+                if (list) { list.addEventListener('click', onPick); }
+
                 toggle.checked = on;
                 toggle.addEventListener('change', onChange);
                 apply();
@@ -116,6 +173,8 @@
                 state.places = {
                     teardown: function () {
                         toggle.removeEventListener('change', onChange);
+                        if (list) { list.removeEventListener('click', onPick); }
+                        cancelPendingArrival();
                         if (map.hasLayer(group)) { map.removeLayer(group); }
                         group.clearLayers();
                     },
