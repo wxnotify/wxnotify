@@ -6,7 +6,7 @@
  */
 return [
 
-    'current' => '0.0.44',
+    'current' => '0.0.45',
 
     // The nullable JSON column on users, and the key in it, that records the last version seen.
     'user_column' => 'preferences',
@@ -19,6 +19,36 @@ return [
     // Keyed by version, one entry per release.
     'changelog' => [
 
+        '0.0.45' => [
+            'title' => 'Search the Product Feed',
+            'features' => [
+                [
+                    'icon' => 'heroicon-o-magnifying-glass',
+                    'title' => 'Search by name or ID',
+                    'description' => 'The Product Feed now has a search box. Enter a product name or ID, such as AFD or AFDMOB, to search products beyond the live list.',
+                ],
+                [
+                    'icon' => 'heroicon-o-adjustments-horizontal',
+                    'title' => 'Filters',
+                    'description' => 'Narrow a search by product type, issuing office or how recent it is. You can also search with filters alone.',
+                ],
+                [
+                    'icon' => 'heroicon-o-clock',
+                    'title' => 'Recent searches',
+                    'description' => 'Click the search box to run one of your last 10 searches again, or clear them. They\'re saved in your browser.',
+                ],
+                [
+                    'icon' => 'heroicon-o-signal',
+                    'title' => 'Back to live',
+                    'description' => 'Results take the place of the live feed while you search. Select Back to live to return to it.',
+                ],
+                [
+                    'icon' => 'heroicon-o-arrow-up-circle',
+                    'title' => 'Upgrading',
+                    'description' => 'No database migration or new settings, and no mobile app update needed.',
+                ],
+            ],
+        ],
         '0.0.44' => [
             'title' => 'Stay signed in longer',
             'features' => [
