@@ -10,7 +10,7 @@ return [
      * How long to wait before an idle session is considered inactive.
      * This value must be in seconds
      */
-    'inactivity_timeout' => env('FILAMENT_IDLE_TIMEOUT', 900),
+    'inactivity_timeout' => env('FILAMENT_IDLE_TIMEOUT', 3600),
 
     /**
      * How long to show an inactive session notice before logging the user out.

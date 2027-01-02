@@ -6,7 +6,7 @@
  */
 return [
 
-    'current' => '0.0.43',
+    'current' => '0.0.44',
 
     // The nullable JSON column on users, and the key in it, that records the last version seen.
     'user_column' => 'preferences',
@@ -19,6 +19,21 @@ return [
     // Keyed by version, one entry per release.
     'changelog' => [
 
+        '0.0.44' => [
+            'title' => 'Stay signed in longer',
+            'features' => [
+                [
+                    'icon' => 'heroicon-o-clock',
+                    'title' => 'Sign-out after an hour',
+                    'description' => 'The web app now signs you out after 60 minutes of inactivity, instead of 15. You still get a warning first.',
+                ],
+                [
+                    'icon' => 'heroicon-o-arrow-up-circle',
+                    'title' => 'Upgrading',
+                    'description' => 'No database migration or new settings, and no mobile app update needed.',
+                ],
+            ],
+        ],
         '0.0.43' => [
             'title' => 'Jump to your places on the Live Map',
             'features' => [
