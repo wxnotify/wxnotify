@@ -34,8 +34,8 @@ function soundBulletin(?Product $product): IngestedProduct
     return IngestedProduct::factory()->create(['product_id' => $product?->id]);
 }
 
-test('the sound list has the seven slugs, all safe for a file name', function () {
-    expect(array_keys(PushSounds::all()))->toBe(['alert', 'back', 'bell', 'correct', 'fail', 'harp', 'notification'])
+test('the sound list has the eleven slugs, all safe for a file name', function () {
+    expect(array_keys(PushSounds::all()))->toBe(['alert', 'back', 'bell', 'chime1', 'chime2', 'chime3', 'chime4', 'correct', 'fail', 'harp', 'notification'])
         ->and(PushSounds::slugs())->each->toMatch('/^[a-z0-9_]+$/')
         ->and(PushSounds::all()['alert'])->toBe('Alert');
 });
@@ -47,13 +47,13 @@ test('isKnown accepts a listed slug only', function () {
         ->and(PushSounds::isKnown('../x'))->toBeFalse();
 });
 
-test('options lists six kinds and seven sounds', function () {
+test('options lists six kinds and eleven sounds', function () {
     $options = PushSounds::options();
 
     expect($options['kinds'])->toHaveCount(6)
         ->and($options['kinds'][0])->toHaveKeys(['value', 'label', 'description'])
         ->and($options['kinds'][0]['value'])->toBe('short_fuse_warning')
-        ->and($options['sounds'])->toHaveCount(7)
+        ->and($options['sounds'])->toHaveCount(11)
         ->and($options['sounds'][0])->toBe(['value' => 'alert', 'label' => 'Alert']);
 });
 

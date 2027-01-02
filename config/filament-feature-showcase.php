@@ -6,7 +6,7 @@
  */
 return [
 
-    'current' => '0.0.41',
+    'current' => '0.0.42',
 
     // The nullable JSON column on users, and the key in it, that records the last version seen.
     'user_column' => 'preferences',
@@ -19,6 +19,26 @@ return [
     // Keyed by version, one entry per release.
     'changelog' => [
 
+        '0.0.42' => [
+            'title' => 'Four new alert sounds',
+            'features' => [
+                [
+                    'icon' => 'heroicon-o-musical-note',
+                    'title' => 'Chime 1 to Chime 4',
+                    'description' => 'Four new sounds you can choose for your phone\'s alert notifications.',
+                ],
+                [
+                    'icon' => 'heroicon-o-device-phone-mobile',
+                    'title' => 'Newer app build needed',
+                    'description' => 'The chimes are inside the mobile app, so update it before choosing one. An older build still lists them, but can\'t play them.',
+                ],
+                [
+                    'icon' => 'heroicon-o-arrow-up-circle',
+                    'title' => 'Upgrading',
+                    'description' => 'No database migration or new settings. If you give the app to others, send them the new build before or together with this update.',
+                ],
+            ],
+        ],
         '0.0.41' => [
             'title' => 'Apprise 2.5.0',
             'features' => [
