@@ -1,5 +1,5 @@
 {{--
-    Opening and closing the two panels on the Live map (map-warnings holds their markup). It is
+    Opening and closing the three panels on the Live map (map-warnings holds their markup). It is
     window.wxLiveMapPanels, which the page's initLiveWeatherMap starts first. One panel is open at a time;
     its button or Escape closes it. A closed panel never hides a problem: each button shows a mark while
     a notice inside its panel is showing.
@@ -10,8 +10,9 @@
 <script>
     if (! window.wxLiveMapPanels) {
         window.wxLiveMapPanels = (function () {
-            const PANELS = ['warnings', 'layers'];
+            const PANELS = ['locations', 'warnings', 'layers'];
             const PROBLEMS = {
+                locations: [],
                 warnings: ['[data-warnings-notice]', '[data-warnings-truncated]'],
                 layers: ['[data-layers-notice]'],
             };
@@ -21,7 +22,7 @@
             function insets(page, map) {
                 const area = map.getContainer().getBoundingClientRect();
                 const controls = page.querySelector('[data-radar-controls]');
-                const open = page.querySelector('[data-warnings-body]:not([hidden]), [data-layers-body]:not([hidden])');
+                const open = page.querySelector('[data-locations-body]:not([hidden]), [data-warnings-body]:not([hidden]), [data-layers-body]:not([hidden])');
                 const covered = controls ? area.bottom - controls.getBoundingClientRect().top + 8 : 12;
                 // A short map keeps some room between the two.
                 const bottom = Math.max(12, Math.min(covered, area.height - 160));

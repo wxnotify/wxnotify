@@ -114,12 +114,12 @@ class Map extends Page
     }
 
     /**
-     * The My places layer's part of the page config: the viewer's OWN saved places that have a valid
+     * The My places layer's and the Locations list's part of the page config: the viewer's OWN saved places that have a valid
      * position (never another subscriber's), at most MAX_PLACE_MARKERS of them in id order, each with
      * only its name, its address and its type. Rows with no or impossible coordinates are skipped.
      * Nothing else about a location (phone, channels, device) is sent.
      *
-     * @return array{places: list<array{name: string, detail: string, lat: float, lng: float}>, total: int, truncated: bool, locations_url: string}
+     * @return array{places: list<array{name: string, detail: string, lat: float, lng: float}>, zoom: int, total: int, truncated: bool, locations_url: string}
      */
     public function getPlacesConfig(): array
     {
@@ -144,6 +144,7 @@ class Map extends Page
 
             return [
                 'places' => $places,
+                'zoom' => self::PLACE_ZOOM,
                 'total' => $located->count(),
                 'truncated' => $located->count() > self::MAX_PLACE_MARKERS,
                 'locations_url' => LocationResource::getUrl('index'),
