@@ -216,7 +216,7 @@ server {
 
 Product pages are served `Cache-Control: public, max-age=31536000, immutable`, so after upgrading to the release that adds the reading view (reflowed product text with an Original layout switch), purge any CDN cache of `/view-product/*` (browsers that already hold a page keep it until their copy expires).
 
-The Apprise server's version and settings are written in the Compose file, so changing `WXNOTIFY_VERSION` alone does not change them. To move to Apprise 2.2.0 with reminders and saved configurations turned off, download the new release's `compose.yaml` (or copy its `apprise` service into yours) before `docker compose pull`; on four servers this matters on server D. If you also use that Apprise server's own web page or saved configurations for something else, those stop working.
+The Apprise server's version and settings are written in the Compose file, so changing `WXNOTIFY_VERSION` alone does not change them. To move to Apprise 2.5.0, download the new release's `compose.yaml` (or copy its `apprise` service into yours) before `docker compose pull`; on four servers this matters on server D. The Compose file also turns off reminders and saved configurations: if you use that Apprise server's own web page or saved configurations for something else, those stop working.
 
 `front-end` gets five minutes (`start_period: 300s` on its `healthcheck` in `compose.yaml`) to finish starting before failed health checks count. If an upgrade has an unusually long migration, raise that value. Never run a second `front-end`, or a manual `migrate`, while one is starting: only one container may migrate at a time.
 
