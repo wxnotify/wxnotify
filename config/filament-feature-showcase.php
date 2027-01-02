@@ -6,7 +6,7 @@
  */
 return [
 
-    'current' => '0.0.42',
+    'current' => '0.0.43',
 
     // The nullable JSON column on users, and the key in it, that records the last version seen.
     'user_column' => 'preferences',
@@ -19,6 +19,26 @@ return [
     // Keyed by version, one entry per release.
     'changelog' => [
 
+        '0.0.43' => [
+            'title' => 'Jump to your places on the Live Map',
+            'features' => [
+                [
+                    'icon' => 'heroicon-o-map-pin',
+                    'title' => 'Locations button',
+                    'description' => 'A new button on the Live Map, beside Warnings, lists your saved places. Pick one and the map moves there.',
+                ],
+                [
+                    'icon' => 'heroicon-o-play',
+                    'title' => 'Radar waits for Play',
+                    'description' => 'The map now opens on the latest radar image. Press Play to start the loop.',
+                ],
+                [
+                    'icon' => 'heroicon-o-arrow-up-circle',
+                    'title' => 'Upgrading',
+                    'description' => 'No database migration or new settings, and no mobile app update needed.',
+                ],
+            ],
+        ],
         '0.0.42' => [
             'title' => 'Four new alert sounds',
             'features' => [
