@@ -2,6 +2,8 @@
 
 namespace App\Support;
 
+use Illuminate\Support\Facades\DB;
+
 /**
  * Maps an NWS office code (the `cwa` that `GET /nws-offices` lists) to the WMO issuing centres (`cccc`) that publish for it.
  */
@@ -9,6 +11,18 @@ final class IssuingOffice
 {
     /** Offices whose centre code is not "K" or "P" followed by the office code. */
     private const EXCEPTIONS = ['SJU' => ['tjsj'], 'PPG' => ['nstu']];
+
+    /**
+     * The offices a product search can be narrowed to.
+     *
+     * @return list<array{code: string, label: string}>
+     */
+    public static function options(): array
+    {
+        return DB::table('cwa_boundaries')->orderBy('cwa')->get(['cwa', 'citystate'])
+            ->map(fn (object $row): array => ['code' => $row->cwa, 'label' => "{$row->cwa} — {$row->citystate}"])
+            ->all();
+    }
 
     /**
      * @return list<string> lowercase, as `ingested_products.cccc` is stored

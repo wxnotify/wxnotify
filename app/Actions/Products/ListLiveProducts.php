@@ -41,6 +41,21 @@ class ListLiveProducts
     }
 
     /**
+     * The feed's row shape for products another query found (the archive search), loading what a row needs.
+     *
+     * @param  Collection<int, IngestedProduct>  $products
+     * @return list<array{id: int, name: string, office: ?string, headline: ?string, issued_at: string, category: string, view_url: ?string}>
+     */
+    public function rows(Collection $products): array
+    {
+        // A copy as an Eloquent collection, so load() works and replaces any narrower `product` relation.
+        $loaded = IngestedProduct::query()->getModel()->newCollection($products->all())
+            ->load(['product:id,name,family', 'segments:id,ingested_product_id,position,product_id,vtec_phenomenon,vtec_significance', 'segments.product:id,name']);
+
+        return $this->buildRows($loaded);
+    }
+
+    /**
      * Real products only (no test product, no replay copy) in the selected categories, newest
      * first. Only the columns a row needs are selected (never the text).
      *

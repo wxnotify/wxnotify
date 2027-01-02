@@ -172,10 +172,6 @@ class Products extends Page
     }
 
     /**
-     * Whether a row's public page may be linked: always an https URL, and an http URL only
-     * outside production (a local APP_URL). Any other scheme, a relative URL or none is never linked.
-     */
-    /**
      * The stock header with an empty slot beside the title: the page body teleports the live status
      * chip into it, so the chip keeps the Alpine scope of the body while sitting next to the title.
      */
@@ -187,7 +183,11 @@ class Products extends Page
         ]);
     }
 
-    public function isLinkable(?string $url): bool
+    /**
+     * Whether a row's public page may be linked: always an https URL, and an http URL only
+     * outside production (a local APP_URL). Any other scheme, a relative URL or none is never linked.
+     */
+    public static function isLinkable(?string $url): bool
     {
         if ($url === null) {
             return false;
