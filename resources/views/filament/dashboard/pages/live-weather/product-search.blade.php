@@ -3,7 +3,17 @@
     $buttonClasses = 'inline-flex min-h-10 items-center rounded-lg bg-white px-3 text-sm font-medium text-gray-700 ring-1 ring-inset ring-gray-300 hover:bg-gray-50 dark:bg-gray-900 dark:text-gray-300 dark:ring-white/20 dark:hover:bg-white/5';
 @endphp
 
-<div class="mb-4 space-y-3" data-product-search>
+<div
+    class="mb-4 space-y-3"
+    data-product-search
+    x-data="wxProductRecents(@js(auth()->id()))"
+    x-on:product-search-ran.window="remember($event.detail)"
+>
+    <div
+        class="relative"
+        x-on:focusout="if (! $el.contains($event.relatedTarget)) { open = false }"
+        x-on:keydown.escape="open = false"
+    >
     <form wire:submit="search" role="search" class="flex flex-wrap items-center gap-2">
         <input
             type="search"
@@ -12,11 +22,34 @@
             aria-label="Search products"
             placeholder="Name or ID, such as AFD or AFDMOB"
             data-product-search-box
+            x-on:focus="open = true"
+            x-on:click="open = true"
             class="{{ $fieldClasses }} min-w-0 flex-1 basis-56 px-3"
         >
         <button type="submit" class="inline-flex min-h-10 items-center rounded-lg bg-primary-600 px-4 text-sm font-medium text-white hover:bg-primary-500">Search</button>
         <button type="button" wire:click="$toggle('filtersOpen')" aria-expanded="{{ $filtersOpen ? 'true' : 'false' }}" class="{{ $buttonClasses }}">Filters</button>
     </form>
+
+        {{-- mousedown is held back so the box keeps focus (and this stays open) until the click lands. --}}
+        <div
+            wire:ignore
+            data-product-recents
+            hidden
+            x-bind:hidden="! (open && ! $wire.showing && recents.length)"
+            x-on:mousedown.prevent
+            class="absolute inset-x-0 top-full z-20 mt-1 rounded-lg bg-white py-1 shadow-lg ring-1 ring-gray-950/10 dark:bg-gray-900 dark:ring-white/10"
+        >
+            <div class="flex items-center justify-between px-3 py-1">
+                <span class="text-xs font-semibold text-gray-500 dark:text-gray-400">Recent searches</span>
+                <button type="button" x-on:click="clear()" class="min-h-8 px-2 text-xs font-medium text-primary-600 dark:text-primary-400">Clear</button>
+            </div>
+            <ul>
+                <template x-for="entry in recents" x-bind:key="keyOf(entry)">
+                    <li><button type="button" x-on:click="run(entry)" x-text="entry.label" class="block min-h-10 w-full px-3 text-left text-sm text-gray-950 hover:bg-gray-50 dark:text-white dark:hover:bg-white/5"></button></li>
+                </template>
+            </ul>
+        </div>
+    </div>
 
     @if ($filtersOpen)
         <div class="flex flex-wrap gap-2" data-product-filters>

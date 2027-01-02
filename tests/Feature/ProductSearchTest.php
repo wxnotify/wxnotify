@@ -1,5 +1,6 @@
 <?php
 
+use App\Filament\Dashboard\Pages\LiveWeather\Products;
 use App\Filament\Dashboard\Pages\LiveWeather\ProductSearch;
 use App\Models\IngestedProduct;
 use App\Models\Product;
@@ -173,4 +174,12 @@ test('a result links to its public page under the feed\'s rule, its name escaped
         ->assertSeeHtml('href="'.$product->fresh()->viewUrl().'" target="_blank" rel="noopener"')
         ->assertSee('Area &lt;b&gt;Discussion&lt;/b&gt;', false)
         ->assertDontSee('<b>Discussion</b>', false);
+});
+
+test('the product feed page carries the search above the feed, with this viewer\'s recents', function () {
+    $html = livewire(Products::class)
+        ->assertSeeHtmlInOrder(['data-product-search-box', 'data-category-chips'])
+        ->html();
+
+    expect($html)->toContain('wxProductRecents('.$this->user->id.')');
 });

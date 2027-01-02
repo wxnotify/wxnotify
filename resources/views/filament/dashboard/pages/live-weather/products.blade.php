@@ -24,12 +24,14 @@
         data-live-products
         x-effect="if (! scrolled && $wire.pending > 0) { $wire.pending = 0; }"
         x-data="wxLiveProducts"
+        x-on:product-search-showing.window="searching = $event.detail.showing"
     >
         <template x-teleport="[data-page-title-slot]">
             <span
                 role="status"
                 aria-live="polite"
                 data-connection-status
+                x-bind:hidden="searching"
                 class="inline-flex min-h-8 items-center gap-1.5 rounded-full px-3 text-xs font-medium ring-1 ring-inset"
                 x-bind:class="{
                     'bg-green-50 text-green-800 ring-green-600/30 dark:bg-green-500/10 dark:text-green-300 dark:ring-green-400/30': ! paused && status === 'live',
@@ -43,6 +45,10 @@
             </span>
         </template>
 
+        @livewire(\App\Filament\Dashboard\Pages\LiveWeather\ProductSearch::class, key('product-search'))
+
+        {{-- The live feed: hidden, not stopped, while search results are showing. --}}
+        <div x-bind:hidden="searching" data-live-feed>
         <div class="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2" data-products-toolbar>
             <div class="flex flex-wrap gap-2" data-category-chips>
                 @foreach ($this->getCategoryOptions() as $option)
@@ -100,6 +106,7 @@
                 @endforeach
             </ul>
         @endif
+        </div>
     </div>
     <script>window.wxReverbConfig = {!! \Illuminate\Support\Js::encode(config('reverb.public')) !!};</script>
     @vite('resources/js/echo.js')
@@ -121,6 +128,7 @@
 
             const register = () => Alpine.data('wxLiveProducts', () => ({
                 scrolled: false,
+                searching: false,
                 status: 'offline',
                 paused: false,
                 missed: 0,
@@ -291,6 +299,71 @@
                         this.echoChannel = null;
                         this.setStatus('offline');
                     }
+                },
+            }));
+
+            if (window.Alpine) { register(); } else { document.addEventListener('alpine:init', register); }
+        })();
+    </script>
+
+    <script>
+        (function () {
+            const MAX_RECENTS = 10;
+
+            /*
+             * The recent searches of the product search, kept in this browser under the signed-in
+             * user's own key. Blocked or full storage only means nothing is remembered.
+             */
+            const register = () => Alpine.data('wxProductRecents', (userId) => ({
+                open: false,
+                recents: [],
+                lastSaved: null,
+                fromRecent: false,
+                storageKey: 'wxnotify.productSearch.recents.' + userId,
+                init() {
+                    try {
+                        const stored = JSON.parse(window.localStorage.getItem(this.storageKey) || '[]');
+                        this.recents = (Array.isArray(stored) ? stored : []).filter((entry) => entry && typeof entry.label === 'string').slice(0, MAX_RECENTS);
+                    } catch (error) {
+                        this.recents = [];
+                    }
+                },
+                keyOf(entry) {
+                    return JSON.stringify([String(entry.q || '').toLowerCase(), entry.type, entry.wfo, entry.period]);
+                },
+                remember(search) {
+                    const entry = { q: search.q, type: search.type, wfo: search.wfo, period: search.period, label: search.label };
+                    // A filter changed on the search just made replaces it; a tapped recent is kept.
+                    const replacing = ! this.fromRecent && this.lastSaved && this.lastSaved.q.toLowerCase() === entry.q.toLowerCase()
+                        ? this.keyOf(this.lastSaved)
+                        : null;
+                    const others = this.recents.filter((other) => this.keyOf(other) !== this.keyOf(entry) && this.keyOf(other) !== replacing);
+
+                    this.recents = [entry, ...others].slice(0, MAX_RECENTS);
+                    this.lastSaved = this.fromRecent ? null : entry;
+                    this.fromRecent = false;
+                    this.store();
+                },
+                run(entry) {
+                    this.open = false;
+                    this.fromRecent = true;
+                    if (document.activeElement) { document.activeElement.blur(); }
+                    this.$wire.runRecent({ q: entry.q, type: entry.type, wfo: entry.wfo, period: entry.period });
+                },
+                clear() {
+                    this.recents = [];
+                    this.lastSaved = null;
+                    this.open = false;
+                    this.store();
+                },
+                store() {
+                    try {
+                        if (this.recents.length) {
+                            window.localStorage.setItem(this.storageKey, JSON.stringify(this.recents));
+                        } else {
+                            window.localStorage.removeItem(this.storageKey);
+                        }
+                    } catch (error) {}
                 },
             }));
 
