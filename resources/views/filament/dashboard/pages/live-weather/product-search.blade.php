@@ -1,0 +1,73 @@
+@php
+    $fieldClasses = 'block min-h-10 rounded-lg border-gray-300 bg-white py-1.5 text-sm text-gray-950 shadow-sm dark:border-white/10 dark:bg-gray-900 dark:text-white';
+    $buttonClasses = 'inline-flex min-h-10 items-center rounded-lg bg-white px-3 text-sm font-medium text-gray-700 ring-1 ring-inset ring-gray-300 hover:bg-gray-50 dark:bg-gray-900 dark:text-gray-300 dark:ring-white/20 dark:hover:bg-white/5';
+@endphp
+
+<div class="mb-4 space-y-3" data-product-search>
+    <form wire:submit="search" role="search" class="flex flex-wrap items-center gap-2">
+        <input
+            type="search"
+            wire:model="query"
+            maxlength="100"
+            aria-label="Search products"
+            placeholder="Name or ID, such as AFD or AFDMOB"
+            data-product-search-box
+            class="{{ $fieldClasses }} min-w-0 flex-1 basis-56 px-3"
+        >
+        <button type="submit" class="inline-flex min-h-10 items-center rounded-lg bg-primary-600 px-4 text-sm font-medium text-white hover:bg-primary-500">Search</button>
+        <button type="button" wire:click="$toggle('filtersOpen')" aria-expanded="{{ $filtersOpen ? 'true' : 'false' }}" class="{{ $buttonClasses }}">Filters</button>
+    </form>
+
+    @if ($filtersOpen)
+        <div class="flex flex-wrap gap-2" data-product-filters>
+            <select wire:model.live="type" aria-label="Product type" class="{{ $fieldClasses }} max-w-full">
+                <option value="">Any type</option>
+                @foreach ($typeGroups as $group)
+                    @php
+                        $names = array_count_values(array_column($group['products'], 'name'));
+                    @endphp
+                    <optgroup label="{{ $group['label'] }}">
+                        @foreach ($group['products'] as $product)
+                            <option value="{{ $product['id'] }}">{{ $product['name'] }}{{ $names[$product['name']] > 1 ? " ({$product['code']})" : '' }}</option>
+                        @endforeach
+                    </optgroup>
+                @endforeach
+            </select>
+            <select wire:model.live="wfo" aria-label="Issuing office" class="{{ $fieldClasses }} max-w-full">
+                <option value="">Any office</option>
+                @foreach ($offices as $office)
+                    <option value="{{ $office['code'] }}">{{ $office['label'] }}</option>
+                @endforeach
+            </select>
+            <select wire:model.live="period" aria-label="Period" class="{{ $fieldClasses }}">
+                @foreach (\App\Filament\Dashboard\Pages\LiveWeather\ProductSearch::PERIODS as $value => $label)
+                    <option value="{{ $value }}">{{ $label }}</option>
+                @endforeach
+            </select>
+        </div>
+    @endif
+
+    @if ($message)
+        <p role="status" class="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:bg-amber-500/10 dark:text-amber-300">{{ $message }}</p>
+    @endif
+
+    @if ($showing)
+        <div class="space-y-3" data-product-results>
+            <button type="button" wire:click="backToLive" class="{{ $buttonClasses }}">Back to live</button>
+
+            @if ($results === [])
+                <p class="text-sm text-gray-500 dark:text-gray-400">No products found.</p>
+            @else
+                <ul class="divide-y divide-gray-200 overflow-hidden rounded-lg bg-white shadow-sm ring-1 ring-gray-950/5 dark:divide-white/10 dark:bg-gray-900 dark:ring-white/10">
+                    @foreach ($results as $row)
+                        @include('filament.dashboard.pages.live-weather.product-row')
+                    @endforeach
+                </ul>
+            @endif
+
+            @if ($cursor)
+                <button type="button" wire:click="loadMore" wire:loading.attr="disabled" class="{{ $buttonClasses }}">Show more</button>
+            @endif
+        </div>
+    @endif
+</div>
